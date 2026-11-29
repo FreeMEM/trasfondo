@@ -17,7 +17,7 @@
 #   TrasfondoPrefs ARRANCAR    arranca (o vuelve a arrancar) las piezas que arrancan con el Workbench
 
 @workbench_output "NIL:"
-@version "TrasfondoPrefs 2.11.4"
+@version "TrasfondoPrefs 2.11.5"
 @catalog "Trasfondo.catalog" 1       # el mismo que Trasfondo: los textos, en inglés; el castellano, en el catálogo
 
 import "textos.dash"
@@ -449,7 +449,7 @@ end
 
 # la página n (0 fondo, 1 barra, 2 dock, 3 ventanas, 4 colores, 5 arranque), con la fila de arriba y los botones
 func pagina(n: Int, linea_version: String)
-    gt_init()
+    gt_iniciar()
     gfx_clear()
     g_num = []
     g_clave = []
@@ -882,7 +882,7 @@ func editar_lanzadores()
     sel = 0
     arriba = 0
     while true
-        gt_init()
+        gt_iniciar()
         gfx_clear()
         y = m
         gt_text(m, y, ancho - m * 2, f + 6, "", tr(MSG_L_TITULO, "Dock launchers: click one to choose it"))
@@ -1210,7 +1210,7 @@ func ventana_cert(fichero: String) -> Bool
         window_use(v_prefs)
         return false
     end
-    gt_init()
+    gt_iniciar()
     y = m
     for t in lineas
         if t != ""
@@ -1349,6 +1349,29 @@ func fila_cert(e: Int) -> Int
         i = i + 1
     end
     return -1
+end
+
+# Lo mismo que gt_init de Dash, aquí mismo. Con el gt_init de Dash, en un PiStorm con Emu68 1.1.0-beta.2 las Prefs se
+# quedaban al 100 % de CPU con la ventana vacía o tardaban 15-20 s en Ventanas; con esta copia, que hace las mismas
+# llamadas, no (2.11.5, lo contaron Oskis R.P y Ferrán García; probado con las Prefs de prueba). Sin causa encontrada:
+# lo más probable es el JIT de Emu68 según cómo quede el código en memoria.
+@native func gt_iniciar() -> Bool
+"""
+    if (!_dash_win) return FALSE;
+    if (_dash_gt_win) _dash_gt_window_gone(_dash_gt_win);
+    if (_dash_menu) { FreeMenus(_dash_menu); _dash_menu = NULL; }
+    if (_dash_glist) { FreeGadgets(_dash_glist); _dash_glist = NULL; }
+    if (_dash_vi) { FreeVisualInfo(_dash_vi); _dash_vi = NULL; }
+    while (_dash_gt_nlabel_sets > 0) FreeVec(_dash_gt_label_sets[--_dash_gt_nlabel_sets]);
+    _dash_gad = NULL;
+    _dash_gadget_count = 0;
+    _dash_gt_win = _dash_win;
+    _dash_on_close(_dash_gt_window_gone);
+    _dash_vi = GetVisualInfo(_dash_win->WScreen, TAG_DONE);
+    if (!_dash_vi) return FALSE;
+    _dash_gad = CreateContext(&_dash_glist);
+    return _dash_gad != NULL;
+"""
 end
 
 Main
