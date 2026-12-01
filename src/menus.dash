@@ -1,0 +1,822 @@
+# TrasfondoMenus: los menús de los programas del Workbench con la cara de Trasfondo, como MagicMenu (idea de Israel
+# Ortuño). Una commodity sin ventana, sin parchear nada del sistema.
+#
+# Con el botón derecho en una ventana del Workbench que tiene menús, Trasfondo enseña los suyos: arriba, una barra
+# con los títulos del programa; debajo, el menú del título que está bajo el puntero, y sus submenús a la derecha.
+#   mantener el botón, ir a la opción y soltar: la elige (como siempre)
+#   pulsar y soltar enseguida: los menús se quedan abiertos; un clic en una opción la elige, fuera los cierra
+#   con los menús abiertos: flechas, Return elige, Esc cierra
+#   TECLA_MENUS (de serie "ctrl alt m"): los abre sin ratón
+# Las opciones se ven con su marca (las que la tienen), su atajo de teclado a la derecha, en gris si están apagadas,
+# y con una flecha si abren un submenú.
+#
+# Cómo: lee los menús de la ventana (Window->MenuStrip, con peek) al pulsar, y la opción elegida se la da Intuition
+# como si la eligiera el usuario con el ratón (el botón derecho en el título, a la opción, soltar), para que haga lo
+# suyo: las marcas, MENUVERIFY y el mensaje al programa. Por eso el menú de siempre asoma un instante al elegir.
+# No toca las ventanas con RMBTRAP (MUI, juegos, menús contextuales) ni las de otras pantallas.
+#
+# Ajustes (TrasfondoPrefs, o los tooltypes): TECLA_MENUS; CX_PRIORITY (de serie 90).
+# Se para lanzándolo otra vez, desde Exchange o con Ctrl-C.
+
+@workbench_output "NIL:"
+@version "TrasfondoMenus 2.12.0"
+
+import "ajustes.dash"
+import "tema.dash"
+import "dibujo.dash"
+
+const K_DERECHO = 1          # el botón derecho: cx_key_add (se lo queda) mientras haya una ventana del Workbench activa
+const W_DERECHO_SUELTA = 2   # al soltarlo (cx_watch_add: no se lo quita a nadie)
+const K_IZQUIERDO = 3        # con los menús abiertos: el botón izquierdo (se lo quedan: un clic no activa otra ventana)
+const K_ARRIBA = 4           # con los menús abiertos: las teclas
+const K_ABAJO = 5
+const K_IZQ = 6
+const K_DER = 7
+const K_ELEGIR = 8
+const K_FUERA = 9
+const K_MENUS = 10           # abrir los menús sin ratón
+const W_IZQUIERDO = 11       # el botón izquierdo, mirado (una ventana nueva se activa con él)
+
+# Flags de Intuition
+const CHECKIT = 1
+const ITEMTEXT = 2
+const COMMSEQ = 4
+const ITEMENABLED = 16
+const CHECKED = 256
+const MENUENABLED = 1
+const RMBTRAP = 0x10000
+
+const RAPIDO = 300           # ms: soltar el botón antes de esto, sin estar en una opción, deja los menús abiertos
+
+# --- los menús leídos de la ventana ---
+
+var t_txt: [String] = []     # los títulos
+var t_on: [Bool] = []
+var t_cx: Int = 0            # (dónde los tiene Intuition, para repetir la elección)
+var t_ix: [Int] = []         # el centro del título en la barra de Intuition
+var e_menu: [Int] = []       # las opciones y subopciones, en orden: de qué título
+var e_padre: [Int] = []      # -1 una opción; la opción de la que cuelga, una subopción
+var e_txt: [String] = []     # "" un separador
+var e_flags: [Int] = []
+var e_tecla: [String] = []
+var e_ix: [Int] = []         # su centro en la pantalla, en los menús de Intuition
+var e_iy: [Int] = []
+var e_subs: [Int] = []       # cuántas subopciones tiene
+var r_win: Int = 0           # la ventana cuyos menús son
+var r_barra: Int = 10        # el alto de la barra de su pantalla
+
+func firmado(v: Int) -> Int
+    if v >= 32768
+        return v - 65536
+    end
+    return v
+end
+
+func texto_c(p: Int) -> String
+    if p == 0
+        return ""
+    end
+    n = buffer_find_byte(p, 0, 200, 0)
+    if n < 0
+        n = 200
+    end
+    return str_from_buffer(p, 0, n)
+end
+
+func leer_opcion(it: Int, menu: Int, padre: Int, x0: Int, y0: Int)
+    f = peek_word(it + 12)
+    e_menu.push(menu)
+    e_padre.push(padre)
+    e_flags.push(f)
+    t = ""
+    if f & ITEMTEXT != 0
+        it_texto = peek_long(it + 18)
+        if it_texto != 0
+            t = texto_c(peek_long(it_texto + 12))
+        end
+    end
+    e_txt.push(t)
+    if f & COMMSEQ != 0 and peek_byte(it + 26) > 32
+        e_tecla.push(str_upper(str_char(peek_byte(it + 26))))
+    else
+        e_tecla.push("")
+    end
+    x = x0 + firmado(peek_word(it + 4))
+    y = y0 + firmado(peek_word(it + 6))
+    e_ix.push(x + peek_word(it + 8) / 2)
+    e_iy.push(y + peek_word(it + 10) / 2)
+    e_subs.push(0)
+    yo = e_txt.length - 1
+    if padre < 0
+        s = peek_long(it + 28)
+        n = 0
+        while s != 0 and n < 64
+            leer_opcion(s, menu, yo, x, y)
+            n = n + 1
+            s = peek_long(s)
+        end
+        e_subs[yo] = n
+    end
+end
+
+# lee los menús de la ventana win (una struct Window): false si no tiene
+func leer(win: Int) -> Bool
+    t_txt = []
+    t_on = []
+    t_ix = []
+    e_menu = []
+    e_padre = []
+    e_txt = []
+    e_flags = []
+    e_tecla = []
+    e_ix = []
+    e_iy = []
+    e_subs = []
+    r_win = win
+    m = peek_long(win + 28)
+    if m == 0
+        return false
+    end
+    sc = peek_long(win + 46)
+    r_barra = peek_byte(sc + 30)
+    n = 0
+    while m != 0 and n < 31
+        t_txt.push(texto_c(peek_long(m + 14)))
+        t_on.push(peek_word(m + 12) & MENUENABLED != 0)
+        mx = firmado(peek_word(m + 4))
+        t_ix.push(mx + peek_word(m + 8) / 2)
+        it = peek_long(m + 18)
+        k = 0
+        while it != 0 and k < 63
+            leer_opcion(it, n, -1, mx, r_barra + 1)
+            k = k + 1
+            it = peek_long(it)
+        end
+        n = n + 1
+        m = peek_long(m)
+    end
+    return n > 0
+end
+
+# la k-ésima opción (desde 0) del título t, o la k-ésima subopción de la opción p (p >= 0): sus índices en e_*
+func hijos(t: Int, p: Int) -> [Int]
+    var r: [Int] = []
+    for k in (0..e_txt.length - 1)
+        if e_menu[k] == t and e_padre[k] == p
+            r.push(k)
+        end
+    end
+    return r
+end
+
+func activa_e(k: Int) -> Bool
+    if e_txt[k] == "" or e_flags[k] & ITEMENABLED == 0 or not t_on[e_menu[k]]
+        return false
+    end
+    if e_padre[k] >= 0
+        return activa_e(e_padre[k])
+    end
+    return true
+end
+
+# --- pintar ---
+
+var C_BARRA: Int = 0x101317
+var C_FONDO: Int = 0x2a2e35
+var C_SEL: Int = 0x3c4250
+var C_ACENTO: Int = 0x8ab4f8
+var C_BORDE: Int = 0x5f6368
+var C_TEXTO: Int = 0xe8eaed
+var C_TENUE: Int = 0x80868b
+var paleta: Bool = false
+var letra: Int = 0
+var alto: Int = 18           # una fila
+const SEP = 9                # el alto de un separador
+
+func pl(rgb: Int, pen: Int)
+    if paleta
+        gfx_pen(pen)
+    else
+        pluma(rgb)
+    end
+end
+
+# las tres ventanas: la barra (0), el menú (1) y el submenú (2), con su sitio y sus filas
+var v_win: [Int] = [0, 0, 0]
+var v_x: [Int] = [0, 0, 0]
+var v_y: [Int] = [0, 0, 0]
+var v_w: [Int] = [0, 0, 0]
+var v_h: [Int] = [0, 0, 0]
+var v_filas: [[Int]] = [[], [], []]    # lo que hay en cada fila (en la barra: títulos; en los otros: e_*)
+var v_pos: [[Int]] = [[], [], []]      # dónde empieza cada fila (x en la barra, y en los otros)
+var v_sel: [Int] = [-1, -1, -1]        # la fila elegida
+var b_ancho: [Int] = []                # el ancho de cada título en la barra
+
+func cerrar_v(n: Int)
+    if v_win[n] != 0
+        window_close(v_win[n])
+        v_win[n] = 0
+        ok = window_use(0)
+    end
+    v_sel[n] = -1
+    v_filas[n] = []
+    v_pos[n] = []
+end
+
+func usar_letra()
+    if letra != 0
+        font_use(letra)
+    end
+end
+
+func pintar_barra()
+    if v_win[0] == 0
+        return
+    end
+    ok = window_use(v_win[0])
+    usar_letra()
+    pl(C_BARRA, 1)
+    gfx_rect(0, 0, v_w[0] - 1, v_h[0] - 1)
+    for k in (0..v_filas[0].length - 1)
+        t = v_filas[0][k]
+        x = v_pos[0][k]
+        if k == v_sel[0]
+            pl(C_SEL, 3)
+            gfx_rect(x, 2, x + b_ancho[t] - 1, v_h[0] - 3)
+        end
+        if not t_on[t]
+            pl(C_TENUE, 0)
+        elif k == v_sel[0]
+            pl(C_TEXTO, 2)
+        else
+            pl(C_TEXTO, 2)
+        end
+        gfx_text_at(x + 10, (v_h[0] - font_height()) / 2 + font_baseline(), t_txt[t])
+    end
+end
+
+func marca(x: Int, y: Int)
+    gfx_line(x, y + 4, x + 3, y + 7)
+    gfx_line(x + 3, y + 7, x + 9, y)
+    gfx_line(x, y + 5, x + 3, y + 8)
+    gfx_line(x + 3, y + 8, x + 9, y + 1)
+end
+
+func pintar_menu(n: Int)
+    if v_win[n] == 0
+        return
+    end
+    ok = window_use(v_win[n])
+    usar_letra()
+    w = v_w[n]
+    pl(C_BORDE, 1)
+    gfx_rect(0, 0, w - 1, v_h[n] - 1)
+    pl(C_FONDO, 2)
+    gfx_rect(1, 1, w - 2, v_h[n] - 2)
+    for k in (0..v_filas[n].length - 1)
+        e = v_filas[n][k]
+        y = v_pos[n][k]
+        if e_txt[e] == ""
+            pl(C_BORDE, 1)
+            gfx_line(8, y + SEP / 2, w - 9, y + SEP / 2)
+        else
+            on = activa_e(e)
+            if k == v_sel[n] and on
+                pl(C_ACENTO, 3)
+                gfx_rect(3, y, w - 4, y + alto - 1)
+            end
+            if not on
+                pl(C_TENUE, 1)
+            elif k == v_sel[n]
+                pl(0x101317, 2)
+            else
+                pl(C_TEXTO, 1)
+            end
+            ty = y + (alto - font_height()) / 2 + font_baseline()
+            if e_flags[e] & CHECKIT != 0 and e_flags[e] & CHECKED != 0
+                marca(9, y + (alto - 9) / 2)
+            end
+            gfx_text_at(24, ty, e_txt[e])
+            if e_subs[e] > 0
+                cy = y + alto / 2
+                gfx_poly_begin(w - 14, cy - 4)
+                gfx_poly_add(w - 10, cy)
+                gfx_poly_add(w - 14, cy + 4)
+                gfx_poly_end()
+            elif e_tecla[e] != ""
+                tw = font_text_width(e_tecla[e])
+                gfx_text_at(w - 12 - tw, ty, e_tecla[e])
+                bx = w - 12 - tw - 16           # la tecla Amiga: un cuadrito con una A
+                by = y + (alto - 12) / 2
+                gfx_box(bx, by, bx + 11, by + 11)
+                gfx_line(bx + 3, by + 9, bx + 6, by + 2)
+                gfx_line(bx + 6, by + 2, bx + 9, by + 9)
+                gfx_line(bx + 4, by + 7, bx + 8, by + 7)
+            end
+        end
+    end
+end
+
+func pintar(n: Int)
+    if n == 0
+        pintar_barra()
+    else
+        pintar_menu(n)
+    end
+end
+
+# abre el menú n (1 o 2) con las opciones filas, en (x, y)
+func abrir_menu(n: Int, filas: [Int], x: Int, y: Int)
+    cerrar_v(n)
+    if n == 1
+        cerrar_v(2)
+    end
+    if filas.length == 0
+        return
+    end
+    usar_letra()
+    w = 120
+    h = 4
+    var pos: [Int] = []
+    for e in filas
+        tw = font_text_width(e_txt[e]) + 24 + 20
+        if e_tecla[e] != ""
+            tw = tw + font_text_width(e_tecla[e]) + 26
+        end
+        if e_subs[e] > 0
+            tw = tw + 16
+        end
+        if tw > w
+            w = tw
+        end
+        pos.push(h)
+        if e_txt[e] == ""
+            h = h + SEP
+        else
+            h = h + alto
+        end
+    end
+    h = h + 4
+    sw = rtg_get_width()
+    sh = rtg_get_height()
+    if x + w > sw
+        x = sw - w
+        if n == 2
+            x = v_x[1] - w + 4          # el submenú no cabe a la derecha: a la izquierda del menú
+        end
+    end
+    if y + h > sh
+        y = sh - h
+    end
+    if x < 0
+        x = 0
+    end
+    if y < 0
+        y = 0
+    end
+    v_x[n] = x
+    v_y[n] = y
+    v_w[n] = w
+    v_h[n] = h
+    v_filas[n] = filas
+    v_pos[n] = pos
+    v_sel[n] = -1
+    v_win[n] = window_create("", x, y, w, h, 2 + 4 + 8 + 32)
+    if v_win[n] != 0
+        gfx_mode(0)
+        pintar_menu(n)
+    end
+end
+
+# el título k de la barra: abre su menú
+func elegir_titulo(k: Int)
+    if k == v_sel[0] and v_win[1] != 0
+        return
+    end
+    v_sel[0] = k
+    pintar_barra()
+    cerrar_v(2)
+    t = v_filas[0][k]
+    abrir_menu(1, hijos(t, -1), v_pos[0][k], v_h[0])
+end
+
+func abrir_barra(win: Int) -> Bool
+    usar_letra()
+    h = font_height() + 8
+    if wm_bar_height() > h
+        h = wm_bar_height()
+    end
+    b_ancho = []
+    var filas: [Int] = []
+    var pos: [Int] = []
+    x = 4
+    for t in (0..t_txt.length - 1)
+        filas.push(t)
+        pos.push(x)
+        b_ancho.push(font_text_width(t_txt[t]) + 20)
+        x = x + b_ancho[t]
+    end
+    v_x[0] = 0
+    v_y[0] = 0
+    v_w[0] = rtg_get_width()
+    v_h[0] = h
+    v_filas[0] = filas
+    v_pos[0] = pos
+    v_sel[0] = -1
+    v_win[0] = window_create("", 0, 0, v_w[0], h, 2 + 4 + 8 + 32)
+    if v_win[0] == 0
+        return false
+    end
+    gfx_mode(0)
+    pintar_barra()
+    return true
+end
+
+func cerrar_todo()
+    cerrar_v(2)
+    cerrar_v(1)
+    cerrar_v(0)
+    ok = cx_key_add("", K_IZQUIERDO)
+    ok = cx_key_add("", K_ARRIBA)
+    ok = cx_key_add("", K_ABAJO)
+    ok = cx_key_add("", K_IZQ)
+    ok = cx_key_add("", K_DER)
+    ok = cx_key_add("", K_ELEGIR)
+    ok = cx_key_add("", K_FUERA)
+end
+
+# --- dónde está el puntero ---
+
+# la fila de la ventana n bajo (x, y), o -1
+func fila_en(n: Int, x: Int, y: Int) -> Int
+    if v_win[n] == 0 or x < v_x[n] or x >= v_x[n] + v_w[n] or y < v_y[n] or y >= v_y[n] + v_h[n]
+        return -1
+    end
+    for k in (0..v_filas[n].length - 1)
+        if n == 0
+            if x >= v_pos[0][k] and x < v_pos[0][k] + b_ancho[v_filas[0][k]]
+                return k
+            end
+        else
+            e = v_filas[n][k]
+            y0 = v_y[n] + v_pos[n][k]
+            h = alto
+            if e_txt[e] == ""
+                h = SEP
+            end
+            if y >= y0 and y < y0 + h
+                return k
+            end
+        end
+    end
+    return -1
+end
+
+func dentro(n: Int, x: Int, y: Int) -> Bool
+    return v_win[n] != 0 and x >= v_x[n] and x < v_x[n] + v_w[n] and y >= v_y[n] and y < v_y[n] + v_h[n]
+end
+
+func sel_menu(n: Int, k: Int)
+    if k == v_sel[n]
+        return
+    end
+    v_sel[n] = k
+    pintar_menu(n)
+    if n == 1
+        cerrar_v(2)
+        if k >= 0
+            e = v_filas[1][k]
+            if e_subs[e] > 0 and activa_e(e)
+                abrir_menu(2, hijos(e_menu[e], e), v_x[1] + v_w[1] - 4, v_y[1] + v_pos[1][k] - 4)
+            end
+        end
+    end
+end
+
+# sigue al puntero: el título, la opción o la subopción que tiene debajo
+func seguir(x: Int, y: Int)
+    k = fila_en(0, x, y)
+    if k >= 0
+        elegir_titulo(k)
+        return
+    end
+    if dentro(2, x, y)
+        sel_menu(2, fila_en(2, x, y))
+        return
+    end
+    if dentro(1, x, y)
+        sel_menu(1, fila_en(1, x, y))
+        if v_sel[2] >= 0
+            v_sel[2] = -1
+            pintar_menu(2)
+        end
+    end
+end
+
+# la opción que se elegiría ahora (e_*), o -1
+func elegida() -> Int
+    if v_win[2] != 0 and v_sel[2] >= 0
+        return v_filas[2][v_sel[2]]
+    end
+    if v_win[1] != 0 and v_sel[1] >= 0
+        e = v_filas[1][v_sel[1]]
+        if e_subs[e] == 0
+            return e
+        end
+    end
+    return -1
+end
+
+# --- dársela a Intuition ---
+
+var traza_si: Bool = false
+var traza_txt: String = ""
+
+func traza(s: String)
+    if traza_si
+        traza_txt = traza_txt + "#{time_ms()} " + s + "\n"
+        ok = file_write_text("DH0:menus.log", traza_txt)
+    end
+end
+
+var filtro: Bool = false     # si el botón derecho es nuestro ahora
+
+func poner_filtro(si: Bool)
+    if si != filtro
+        filtro = si
+        if si
+            ok = cx_key_add("rawmouse mouse_rightpress", K_DERECHO)
+        else
+            ok = cx_key_add("", K_DERECHO)
+        end
+    end
+end
+
+# la elige con el ratón de Intuition: el botón derecho en el título, a la opción (y la subopción), soltar; el
+# puntero vuelve a su sitio
+func entregar(e: Int)
+    win = r_win
+    if wm_active() != win
+        return
+    end
+    px = wm_pointer_x()
+    py = wm_pointer_y()
+    wl = firmado(peek_word(win + 4))
+    wt = firmado(peek_word(win + 6))
+    traza("entregar #{e} " + e_txt[e] + " t=#{t_ix[e_menu[e]]},#{r_barra / 2} e=#{e_ix[e]},#{e_iy[e]} w=#{wl},#{wt}")
+    poner_filtro(false)
+    input_move(t_ix[e_menu[e]] - wl, r_barra / 2 - wt)
+    input_button(2, true)
+    time_delay(2)
+    if e_padre[e] >= 0
+        p = e_padre[e]
+        input_move(e_ix[p] - wl, e_iy[p] - wt)
+        time_delay(2)
+    end
+    input_move(e_ix[e] - wl, e_iy[e] - wt)
+    time_delay(2)
+    input_button(2, false)
+    time_delay(1)
+    input_move(px - wl, py - wt)
+    poner_filtro(true)
+end
+
+# --- el bucle de los menús abiertos ---
+
+func teclas_menu()
+    ok = cx_key_add("rawmouse mouse_leftpress", K_IZQUIERDO)
+    ok = cx_key_add("up", K_ARRIBA)
+    ok = cx_key_add("down", K_ABAJO)
+    ok = cx_key_add("left", K_IZQ)
+    ok = cx_key_add("right", K_DER)
+    ok = cx_key_add("return", K_ELEGIR)
+    ok = cx_key_add("esc", K_FUERA)
+end
+
+# mueve la fila elegida del menú n un paso (d = 1 abajo, -1 arriba), saltando separadores
+func paso(n: Int, d: Int)
+    c = v_filas[n].length
+    if c == 0
+        return
+    end
+    k = v_sel[n]
+    for vuelta in (1..c)
+        if k < 0
+            if d > 0
+                k = 0
+            else
+                k = c - 1
+            end
+        else
+            k = (k + d + c) % c
+        end
+        if e_txt[v_filas[n][k]] != ""
+            sel_menu(n, k)
+            return
+        end
+    end
+end
+
+func otro_titulo(d: Int)
+    c = v_filas[0].length
+    k = v_sel[0]
+    if k < 0
+        k = 0
+    else
+        k = (k + d + c) % c
+    end
+    elegir_titulo(k)
+end
+
+# los menús abiertos con el botón pulsado (raton) o con la tecla; devuelve la orden de commodity que los cerró si no
+# es suya
+func bucle(raton: Bool) -> Int
+    inicio = time_ms()
+    pegado = not raton       # abiertos sin el botón: se elige con un clic o Return
+    pulsado = false          # (pegados) el botón, pulsado otra vez sobre una opción: se elige al soltar
+    quietos = 0
+    lx = -1
+    ly = -1
+    while v_win[0] != 0
+        c = cx_wait(20)
+        x = wm_pointer_x()
+        y = wm_pointer_y()
+        if c != 0
+            traza("bucle c=#{c} x=#{x} y=#{y} sel=#{v_sel[0]},#{v_sel[1]},#{v_sel[2]} e=#{elegida()} pegado=#{pegado}")
+        end
+        if c == 0
+            if x != lx or y != ly
+                lx = x
+                ly = y
+                quietos = 0
+                seguir(x, y)
+            else
+                quietos = quietos + 1
+                if quietos > 3000            # un minuto sin moverse: se cierran
+                    cerrar_todo()
+                end
+            end
+        elif c == 100 + W_DERECHO_SUELTA
+            e = elegida()
+            enmenu = dentro(0, x, y) or dentro(1, x, y) or dentro(2, x, y)
+            if not pegado and e < 0 and (time_ms() - inicio < RAPIDO or enmenu)
+                pegado = true
+            elif not pegado or pulsado
+                cerrar_todo()
+                if e >= 0 and activa_e(e)
+                    entregar(e)
+                end
+            end
+            pulsado = false
+        elif c == 100 + K_DERECHO or c == 100 + K_IZQUIERDO
+            seguir(x, y)
+            if dentro(0, x, y) or dentro(1, x, y) or dentro(2, x, y)
+                if c == 100 + K_DERECHO
+                    pulsado = true
+                else
+                    e = elegida()
+                    if e >= 0 and activa_e(e)
+                        cerrar_todo()
+                        entregar(e)
+                    end
+                end
+            else
+                cerrar_todo()
+            end
+        elif c == 100 + K_ARRIBA or c == 100 + K_ABAJO
+            d = 1
+            if c == 100 + K_ARRIBA
+                d = -1
+            end
+            if v_win[2] != 0 and v_sel[2] >= 0
+                paso(2, d)
+            else
+                paso(1, d)
+            end
+        elif c == 100 + K_DER
+            if v_win[2] != 0 and v_sel[2] < 0
+                paso(2, 1)
+            else
+                otro_titulo(1)
+            end
+        elif c == 100 + K_IZQ
+            if v_win[2] != 0 and v_sel[2] >= 0
+                v_sel[2] = -1
+                pintar_menu(2)
+            else
+                otro_titulo(-1)
+            end
+        elif c == 100 + K_ELEGIR
+            e = elegida()
+            if e >= 0 and activa_e(e)
+                cerrar_todo()
+                entregar(e)
+            end
+        elif c == 100 + K_FUERA
+            cerrar_todo()
+        elif c == 100 + W_IZQUIERDO or c == 100 + K_MENUS
+            quietos = 0                  # (el clic, mirado: llega también como K_IZQUIERDO)
+        elif c != 0
+            cerrar_todo()
+            return c
+        end
+    end
+    return 0
+end
+
+# abre los menús de la ventana activa; false si no son para nosotros (no tiene, RMBTRAP, otra pantalla)
+func abrir(raton: Bool) -> Bool
+    win = wm_active()
+    if win == 0 or peek_long(win + 24) & RMBTRAP != 0 or not leer(win)
+        return false
+    end
+    if not abrir_barra(win)
+        return false
+    end
+    teclas_menu()
+    if raton
+        k = fila_en(0, wm_pointer_x(), wm_pointer_y())
+        if k >= 0
+            elegir_titulo(k)
+        end
+    else
+        elegir_titulo(0)
+        paso(1, 1)
+    end
+    return true
+end
+
+# el botón derecho no era para nosotros: se lo damos a Intuition como si no hubiéramos estado
+func devolver()
+    traza("devolver")
+    poner_filtro(false)
+    input_button(2, true)
+end
+
+Main
+    if not single_instance("TrasfondoMenus")
+        Print "TrasfondoMenus was already running: stopping it"
+    elif not cx_broker("TrasfondoMenus", program_version(), "Menus with the look of Trasfondo",
+                       Int(ajuste("MENUS_CX_PRIORITY", "CX_PRIORITY", "90")))
+        Print "TrasfondoMenus: no commodities.library"
+    else
+        paleta = rtg_get_depth() <= 8
+        traza_si = str_upper(ajuste("MENUS_TRAZA", "TRAZA", "NO")) == "SI"
+        C_BARRA = tema_color("FONDO", C_BARRA)
+        C_FONDO = tema_color("TARJETA", C_FONDO)
+        C_SEL = tema_color("BOTON", C_SEL)
+        C_ACENTO = tema_color("ACENTO", C_ACENTO)
+        C_BORDE = tema_color("BORDE", C_BORDE)
+        C_TEXTO = tema_color("TEXTO", C_TEXTO)
+        C_TENUE = tema_color("TENUE", C_TENUE)
+        letra = font_open("CGTriumvirate.font", 13)
+        if letra == 0
+            letra = font_open("helvetica.font", 13)
+        end
+        usar_letra()
+        alto = font_height() + 6
+        ok = cx_watch_add("rawmouse upstroke mouse_rightpress", W_DERECHO_SUELTA)
+        ok = cx_watch_add("rawmouse mouse_leftpress", W_IZQUIERDO)
+        d = ajuste("MENUS_TECLA_MENUS", "TECLA_MENUS", "ctrl alt m")
+        if d != "" and not cx_key_add(d, K_MENUS)
+            Print "TrasfondoMenus: the hotkey TECLA_MENUS is not valid: " + d
+        end
+        activo = true
+        devuelto = false         # el botón derecho se lo dimos a Intuition: hasta que se suelte, sin filtro
+        seguir_v = true
+        while seguir_v
+            c = cx_wait(1000)
+            if c != 0
+                traza("c=#{c} activa=#{wm_active()} filtro=#{filtro}")
+            end
+            if activo and not devuelto
+                poner_filtro(wm_active() != 0)
+            end
+            if c == 100 + K_DERECHO and activo
+                if abrir(true)
+                    c = bucle(true)
+                else
+                    devolver()
+                    devuelto = true
+                end
+            elif c == 100 + K_MENUS and activo
+                if abrir(false)
+                    c = bucle(false)
+                end
+            end
+            if c == 100 + W_DERECHO_SUELTA and devuelto
+                devuelto = false
+            end
+            if c == -1 or c == 5
+                seguir_v = false
+            elif c == 3
+                activo = false
+                poner_filtro(false)
+            elif c == 4
+                activo = true
+            end
+        end
+        cerrar_todo()
+        poner_filtro(false)
+    end
+end

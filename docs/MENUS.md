@@ -54,3 +54,17 @@ Como TrasfondoVentanas: una commodity, en Dash, sin `@native` ni `@c` y sin toca
 - El menú de Intuition asoma un instante al elegir (hasta la segunda versión).
 - Menús hechos con imágenes en lugar de texto: se ven como separadores.
 - Si MagicMenu u otro parche de menús está puesto, no se usa (los dos se pelearían por el botón derecho).
+
+## Estado (2026-12-01)
+
+Hecho en `src/menus.dash` (F1, F2 y F3, modo barra). Prueba: `tests/prueba_menus.py` (FS-UAE con RTG, 3.2.3), que
+recorre una ventana con menús:
+- Botón mantenido, Proyecto › Exportar › PNG: el programa recibe la opción 41.
+- Clic rápido (los menús se quedan abiertos) y clic en Ver › Rejilla: recibe la 21 y la marca queda puesta.
+- Clic rápido, Ver (se ve la marca ✓) y Esc: se cierran sin elegir.
+- Una ventana con RMBTRAP: el botón derecho le llega a ella, sin los menús de Trasfondo.
+`TRAZA=SI` escribe lo que hace en `DH0:menus.log` (solo para probar).
+
+Sin probar: Coffin y una pantalla de paleta (los colores de los lápices del Workbench), ventanas del propio
+Workbench (cajones), junto a TrasfondoVentanas y TrasfondoBarra, y en un Amiga de verdad. Falta F4 (modo puntero,
+página en TrasfondoPrefs, catálogo, paquete).

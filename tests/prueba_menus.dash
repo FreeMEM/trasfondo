@@ -1,0 +1,104 @@
+# Para TrasfondoMenus (la lanza tests/prueba_menus.py, con capturas): una ventana con menús (marca, apagada,
+# separadores, submenú, atajos). Con el botón derecho mantenido se elige Proyecto > Exportar > PNG; luego, con un
+# clic rápido del derecho los menús se quedan abiertos y un clic en Ver > Rejilla pone su marca. Escribe lo que
+# recibe.
+
+Window Notas
+    title "Notas"
+    width 420
+    height 220
+    left 120
+    top 80
+end
+
+func recibir(cuanto: Int)
+    for k in (1..cuanto)
+        n = menu_event()
+        while n >= 0
+            Print "elegida #{n}"
+            n = menu_event()
+        end
+        time_delay(5)
+    end
+end
+
+Main
+    run_program("DH0:menus TRAZA=SI")
+    time_delay(100)
+    Notas.open
+    gt_init()
+    menu_title("Proyecto")
+    menu_item("Nuevo", "N", 1)
+    menu_item("Abrir...", "O", 2)
+    menu_separator()
+    menu_item("Guardar", "S", 3)
+    menu_item("Exportar", "", 4)
+    menu_sub("PNG", "", 41)
+    menu_sub("IFF ILBM", "", 42)
+    menu_separator()
+    menu_item("Salir", "Q", 5)
+    menu_title("Editar")
+    menu_item("Cortar", "X", 11)
+    menu_item("Copiar", "C", 12)
+    menu_item("Pegar", "V", 13)
+    menu_title("Ver")
+    menu_check_item("Rejilla", "G", 21)
+    menu_check_item("Reglas", "R", 22)
+    menu_attach()
+    menu_enable(3, false)
+    time_delay(150)
+    # 1: mantenido: Proyecto > Exportar > PNG
+    input_move_screen(330, 190, 0)
+    input_button(2, true)
+    time_delay(20)
+    input_move_screen(#{MX}, #{BY}, 2)
+    time_delay(20)
+    input_move_screen(#{EX}, #{EY}, 2)
+    time_delay(20)
+    input_move_screen(#{PX}, #{PY}, 2)
+    time_delay(#{ESPERA})
+    input_button(2, false)
+    recibir(40)
+    # 2: pegado: un clic rápido, Ver, Rejilla
+    input_move_screen(330, 190, 0)
+    input_button(2, true)
+    time_delay(3)
+    input_button(2, false)
+    time_delay(20)
+    input_move_screen(#{VX}, #{BY}, 0)
+    time_delay(20)
+    input_move_screen(#{RX}, #{RY}, 0)
+    time_delay(#{ESPERA})
+    input_button(1, true)
+    time_delay(2)
+    input_button(1, false)
+    recibir(40)
+    Print "rejilla #{menu_checked(21)}"
+    # 3: pegado otra vez, Ver con la marca puesta, Esc
+    input_move_screen(330, 190, 0)
+    input_button(2, true)
+    time_delay(3)
+    input_button(2, false)
+    time_delay(20)
+    input_move_screen(#{VX}, #{BY}, 0)
+    time_delay(20)
+    input_move_screen(#{RX}, #{RY2}, 0)
+    time_delay(500)
+    input_key(69, 0)
+    recibir(20)
+    # 4: una ventana con RMBTRAP: el botón derecho es suyo, sin menús de Trasfondo
+    w = window_create("Trampa", 300, 330, 300, 120, 16)
+    time_delay(100)
+    input_move_screen(450, 400, 0)
+    input_button(2, true)
+    time_delay(10)
+    input_button(2, false)
+    time_delay(50)
+    window_close(w)
+    l = file_read_text("DH0:menus.log")
+    if l != nil
+        Print l
+    end
+    run_program("DH0:menus")
+    time_delay(50)
+end
