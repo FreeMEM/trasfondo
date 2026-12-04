@@ -241,3 +241,11 @@ Decidido con el usuario (2026-10-31):
 Abiertas:
 
 - Arrastrar la pantalla hacia abajo con la barra tapando la de título.
+
+## Peticiones pendientes
+
+- **NetStartup** (Ferrán García, por privado, 2026-11-24). Una carpeta, por defecto `SYS:NetStartup/`, con los
+  programas que se arrancan solos en cuanto hay red, como `SYS:WBStartup/` al arrancar. Lo haría la parte de
+  Trasfondo que ya vigila la red para la calidad del WiFi y la velocidad. En las preferencias, una casilla para
+  activarlo y la ruta de la carpeta. Su caso: activa la red a mano y luego siempre abre aSynergy y AmiSync, y a
+  menudo Tachyon y LumiGram.
