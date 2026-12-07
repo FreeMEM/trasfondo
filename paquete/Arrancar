@@ -6,6 +6,31 @@
 ; (es "Config" en su manifiesto). La barra y el dock solo se ven con una pantalla RTG.
 ; Este fichero se escribe en UTF-8 y tools/paquete.py lo pasa a ISO-8859-1, que es lo que lee el Amiga.
 FailAt 21
+; Lo que deja en el sistema una instalación con el Installer (2.11.5 y antes): C:Avisa, que va antes que TRASFONDO:
+; en el Path, y SYS:Prefs/TrasfondoPrefs, la de su icono de Prefs. Si están y aún no se pusieron al día para esta
+; versión (ENVARC:Trasfondo.version), se copian desde TRASFONDO:. Así SYS: se escribe una vez por versión, no en cada
+; arranque; si una copia no sale (TrasfondoPrefs abierta), se prueba otra vez en el arranque siguiente.
+Search >NIL: ENVARC:Trasfondo.version "@VERSION@" QUIET
+If WARN
+  ; (una marca en T: y no una variable: en un guion de Execute, $variable no se sustituye)
+  Delete >NIL: T:Trasfondo.copia-mal QUIET
+  If EXISTS C:Avisa
+    Copy >NIL: TRASFONDO:Avisa C:Avisa QUIET
+    If WARN
+      Echo >T:Trasfondo.copia-mal "C:Avisa"
+    EndIf
+  EndIf
+  If EXISTS SYS:Prefs/TrasfondoPrefs
+    Copy >NIL: TRASFONDO:TrasfondoPrefs SYS:Prefs/TrasfondoPrefs QUIET
+    If WARN
+      Echo >T:Trasfondo.copia-mal "SYS:Prefs/TrasfondoPrefs"
+    EndIf
+  EndIf
+  If NOT EXISTS T:Trasfondo.copia-mal
+    Echo >ENVARC:Trasfondo.version "@VERSION@"
+  EndIf
+  Delete >NIL: T:Trasfondo.copia-mal QUIET
+EndIf
 Lab espera
 SYS:Rexxc/WaitForPort WORKBENCH
 If WARN

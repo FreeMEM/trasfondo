@@ -107,7 +107,9 @@ def main():
         (caj / "Arranque" / f"{nombre}.info").write_bytes(info(icono(), WBPROJECT, herramienta=nombre, tooltypes=["DONOTWAIT"]))
     # el Amiga lee ISO-8859-1: el script y el LEEME, de UTF-8 a Latin-1
     (caj / "Instalar").write_bytes((raiz / "paquete/Instalar").read_text().encode("latin-1"))
-    (caj / "Arrancar").write_bytes((raiz / "paquete/Arrancar").read_text().encode("latin-1"))
+    # (con la versión: Arrancar pone al día una vez por versión lo que dejó el Installer en C: y SYS:Prefs)
+    (caj / "Arrancar").write_bytes((raiz / "paquete/Arrancar").read_text().replace("@VERSION@", version)
+                                   .encode("latin-1"))
     (caj / "Arrancar").chmod(0o755)
     (dest / "trasfondo.readme").write_bytes(manifiesto(version).encode("latin-1"))
     (caj / "Instalar.info").write_bytes(
