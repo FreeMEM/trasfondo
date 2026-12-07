@@ -1,0 +1,25 @@
+; Arrancar: las piezas de Trasfondo que arrancan con el Workbench, cuando a Trasfondo lo instaló Hangar (el paquete
+; de tipo "drawer", sin el Installer). Lo lanza en segundo plano el bloque de Trasfondo en S:User-Startup: espera a
+; que el Workbench esté abierto (su puerto ARexx WORKBENCH) y arranca cada pieza, salvo las que tienen su icono en
+; SYS:WBStartup (esas ya las arranca el Workbench, y lanzarlas otra vez las pararía).
+; Se puede cambiar: borra o pon ";" delante de la pieza que no quieras. Al poner Trasfondo al día, Hangar no lo pisa
+; (es "Config" en su manifiesto). La barra y el dock solo se ven con una pantalla RTG.
+; Este fichero se escribe en UTF-8 y tools/paquete.py lo pasa a ISO-8859-1, que es lo que lee el Amiga.
+FailAt 21
+Lab espera
+SYS:Rexxc/WaitForPort WORKBENCH
+If WARN
+  Skip espera BACK
+EndIf
+If NOT EXISTS SYS:WBStartup/Trasfondo.info
+  Run >NIL: TRASFONDO:Trasfondo
+EndIf
+If NOT EXISTS SYS:WBStartup/TrasfondoBarra.info
+  Run >NIL: TRASFONDO:TrasfondoBarra
+EndIf
+If NOT EXISTS SYS:WBStartup/TrasfondoDock.info
+  Run >NIL: TRASFONDO:TrasfondoDock
+EndIf
+If NOT EXISTS SYS:WBStartup/TrasfondoVentanas.info
+  Run >NIL: TRASFONDO:TrasfondoVentanas
+EndIf

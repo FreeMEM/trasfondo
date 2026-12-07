@@ -1,6 +1,15 @@
 #!/usr/bin/env python3
-"""El paquete de Trasfondo 2.0 para Aminet y GitHub: el cajón Trasfondo con sus piezas, sus iconos, el
-instalador y el .lha.
+"""El paquete de Trasfondo 2.0 para Aminet, GitHub y Hangar: el cajón Trasfondo con sus piezas, sus iconos, el
+instalador, el manifiesto de Hangar y el .lha.
+
+Hay dos maneras de instalarlo con el mismo .lha:
+- A mano (Aminet, GitHub): el guion Trasfondo/Instalar, con el Installer del sistema.
+- Con Hangar: trasfondo.readme, en la raíz del .lha (formato 2 de Hangar, docs/FORMATO_PAQUETES.md del servicio).
+  Es de tipo "drawer", sin el Installer, que siempre pregunta y no deja instalar sin nadie delante. Lo que hacía el
+  guion fuera del cajón va por Hangar, en el bloque de Trasfondo de S:User-Startup, dentro de su transacción:
+  TRASFONDO: apunta al cajón; las órdenes Avisa y TrasfondoPrefs, en el Path; ENV:Trasfondo.cajon, para
+  TrasfondoPrefs; y Trasfondo/Arrancar (paquete/Arrancar) arranca las piezas cuando se abre el Workbench, en vez de
+  los iconos de SYS:WBStartup. Los catálogos valen desde el cajón (PROGDIR:Catalogs).
 
     python3 tools/paquete.py 2.0          (DASH: la carpeta de Dash, por defecto ~/Projects/FreeMEMLang)
         →  build/paquete/Trasfondo/...,  build/trasfondo-2.0.lha  y los sueltos de la release en build/release
@@ -47,6 +56,35 @@ def compilar(dest):
         (dest / nombre).chmod(0o755)
 
 
+def manifiesto(version):
+    """trasfondo.readme para Hangar (formato 2): un paquete "drawer" que no pasa por el Installer."""
+    lineas = [
+        ("Format", "2"),
+        ("Name", "trasfondo"),
+        ("Short", "Resource monitor on the WB backdrop"),
+        ("Author", "FreeMEM"),
+        ("Type", "util/moni"),
+        ("Version", version),
+        ("Architecture", "m68k-amigaos >= 3.0"),
+        ("Requires", "V39"),
+        ("Install", "drawer Trasfondo"),
+        ("Run", "Trasfondo/Trasfondo"),
+        ("Assigns", "TRASFONDO: Trasfondo"),
+        ("Startup", "Path TRASFONDO: ADD"),
+        ("Startup", "SetEnv Trasfondo.cajon TRASFONDO:"),
+        ("Startup", "Run >NIL: Execute TRASFONDO:Arrancar"),
+        ("Config", "Trasfondo/Arrancar"),
+        ("Permissions", "network"),
+        ("License", "MIT"),
+        ("URL", "https://github.com/FreeMEM/trasfondo"),
+        ("Charset", "ISO-8859-1"),
+    ]
+    texto = "".join(f"{k + ':':<14}{v}\n" for k, v in lineas)
+    return texto + ("\nTrasfondo pinta un monitor de recursos en el fondo del Workbench, con una barra arriba, un dock y "
+                    "teclas para las ventanas.\nInstalado con Hangar: Trasfondo/Arrancar dice qué piezas arrancan con el "
+                    "Workbench; las preferencias, en TrasfondoPrefs.\n")
+
+
 def main():
     version = sys.argv[1] if len(sys.argv) > 1 else "0.0"
     subprocess.run([sys.executable, str(raiz / "tools/catalogos.py")], check=True, env=dict(os.environ, DASH=str(DASH)),
@@ -69,6 +107,9 @@ def main():
         (caj / "Arranque" / f"{nombre}.info").write_bytes(info(icono(), WBPROJECT, herramienta=nombre, tooltypes=["DONOTWAIT"]))
     # el Amiga lee ISO-8859-1: el script y el LEEME, de UTF-8 a Latin-1
     (caj / "Instalar").write_bytes((raiz / "paquete/Instalar").read_text().encode("latin-1"))
+    (caj / "Arrancar").write_bytes((raiz / "paquete/Arrancar").read_text().encode("latin-1"))
+    (caj / "Arrancar").chmod(0o755)
+    (dest / "trasfondo.readme").write_bytes(manifiesto(version).encode("latin-1"))
     (caj / "Instalar.info").write_bytes(
         situar(info(instalador(), WBPROJECT, herramienta="Installer",
                     tooltypes=["APPNAME=Trasfondo", "MINUSER=AVERAGE", "DEFUSER=AVERAGE"]), 10, 6))
@@ -87,7 +128,7 @@ def main():
     lha.unlink(missing_ok=True)
     ficheros = [os.path.relpath(os.path.join(d, f), os.fsencode(dest))
                 for d, _, fs in os.walk(os.fsencode(caj)) for f in fs]
-    subprocess.run([b"/opt/amiga/bin/lha", b"ao5q", b"--system-kanji-code=latin1", b"--archive-kanji-code=latin1", os.fsencode(lha), b"Trasfondo", b"Trasfondo.info"]
+    subprocess.run([b"/opt/amiga/bin/lha", b"ao5q", b"--system-kanji-code=latin1", b"--archive-kanji-code=latin1", os.fsencode(lha), b"trasfondo.readme", b"Trasfondo", b"Trasfondo.info"]
                    + sorted(ficheros), cwd=dest, check=True)
     print(lha)
     # los sueltos de la release, para el botón Actualizar (src/actualizar.dash): las piezas, el catálogo en castellano
