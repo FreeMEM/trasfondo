@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Trasfondo en Aminet (util/moni): build/aminet/Trasfondo.lha y Trasfondo.readme, y con --subir por FTP a
 main.aminet.net/new. Usa tools/aminet.py de Tachyon (~/Projects/tachyon: comprobaciones de Aminet, remitente). Sube
-build/trasfondo-X.Y.Z.lha tal cual (el de la release). Aminet tenía la 2.9.5; la 2.9.13 se subió el 21/11/2026 (lo
-pidió el usuario).
+build/trasfondo-X.Y.Z.lha tal cual (el de la release). Aminet tenía la 2.9.5; la 2.9.13 se subió el 21/11/2026 y la 2.11.7 el
+08/12/2026 (las dos, lo pidió el usuario).
 
     python3 tools/aminet.py 2.9.13 [--subir]
 """
@@ -61,25 +61,33 @@ Requirements:
 Installation: unpack the archive and double-click "Instalar" (the
 installer). It asks where to put the Trasfondo drawer and which pieces start
 with the Workbench. It also updates itself with one click, and since 2.9.9
-it only installs updates signed by its author.
+it only installs updates signed by its author. It can also be installed,
+updated and removed with Hangar (https://hangar.freemem.space).
 
 Source code (MIT licence), issues and every release:
 https://github.com/FreeMEM/trasfondo
 Website: https://trasfondo.freemem.space
 
-What's new since 2.9.5
-----------------------
-- TrasfondoPrefs stays open: Save and Use apply the changes without closing
-  the window.
-- The dock menu (hold down an icon) works again.
-- Updates are signed: the Update button only installs versions signed by
-  the author.
-- Tooltypes on a project icon (in WBStartup or a document) now count.
-- Trasfondo no longer fills WBStartup with its icons; TrasfondoPrefs offers
-  to move it to its own drawer.
-- Network traffic with AmiNetXDuo, the panel with a DOpus desktop, the dock
-  stays hidden behind other screens, and Exchange answers at once even with
-  a slow WiFi.
+What's new since 2.9.13
+-----------------------
+- Dock: right-button menu, stacks, reordering, drawers that open, and
+  dropping icons on it while hidden (stacks: Ernesto Laura de la Fuente and
+  Ferran Garcia; drawers: Ferran Garcia).
+- Click the dots in the bar to change workspace (Ferran Garcia and Santi).
+- Closing or iconifying a window no longer jumps to another workspace
+  (reported by Ferran Garcia).
+- Secure connections say the real reason when they fail, and a certificate
+  that cannot be checked can be accepted after a warning, then seen and
+  forgotten in TrasfondoPrefs (reported by Ferran Garcia).
+- The Prefs drawer of the dock also opens on AmigaOS 3.1 (Santi and Ferran
+  Garcia).
+- Startup icons in SYS:WBStartup carry the full path of their piece, and
+  updating fixes the old ones (reported by Ernesto Laura de la Fuente).
+- TrasfondoPrefs no longer hangs at 100 % CPU, nor takes 15-20 s on the
+  Windows page, on a PiStorm with Emu68 (reported by Oskis R.P and Ferran
+  Garcia).
+- Installed with Hangar it needs no Installer, and removing it also removes
+  its startup icons.
 """,
 }
 ver = sys.argv[1]
