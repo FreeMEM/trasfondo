@@ -34,7 +34,7 @@ DASH = Path(os.environ.get("DASH", Path.home() / "Projects/FreeMEMLang"))
 # fuente → nombre en el Amiga; las que arrancan con el Workbench llevan icono de herramienta y de arranque
 PIEZAS = {"trasfondo": "Trasfondo", "barra": "TrasfondoBarra", "panel": "TrasfondoPanel", "aviso": "TrasfondoAviso",
           "rapido": "TrasfondoRapido", "dock": "TrasfondoDock", "ventanas": "TrasfondoVentanas",
-          "trasfondoprefs": "TrasfondoPrefs", "avisa": "Avisa", "archivos": "TrasfondoArchivos"}
+          "trasfondoprefs": "TrasfondoPrefs", "avisa": "Avisa", "archivos": "TrasfondoArchivos", "quitar": "Quitar"}
 CON_ICONO = ["Trasfondo", "TrasfondoBarra", "TrasfondoDock", "TrasfondoVentanas"]
 
 
@@ -74,6 +74,9 @@ def manifiesto(version):
         ("Startup", "SetEnv Trasfondo.cajon TRASFONDO:"),
         ("Startup", "Run >NIL: Execute TRASFONDO:Arrancar"),
         ("Config", "Trasfondo/Arrancar"),
+        # Quitar borra los iconos de arranque que apuntan a este cajón. Lo ejecuta Hangar 0.31.0 o posterior al
+        # quitar o reemplazar el paquete; los Hangar de antes no lo conocen y no hacen nada
+        ("Remove", "Execute TRASFONDO:Quitar"),
         ("Permissions", "network"),
         ("License", "MIT"),
         ("URL", "https://github.com/FreeMEM/trasfondo"),
@@ -107,7 +110,9 @@ def main():
         (caj / "Arranque" / f"{nombre}.info").write_bytes(info(icono(), WBPROJECT, herramienta=nombre, tooltypes=["DONOTWAIT"]))
     # el Amiga lee ISO-8859-1: el script y el LEEME, de UTF-8 a Latin-1
     (caj / "Instalar").write_bytes((raiz / "paquete/Instalar").read_text().encode("latin-1"))
-    (caj / "Arrancar").write_bytes((raiz / "paquete/Arrancar").read_text().encode("latin-1"))
+    # (con la versión: Arrancar pone al día una vez por versión lo que dejó el Installer en C: y SYS:Prefs)
+    (caj / "Arrancar").write_bytes((raiz / "paquete/Arrancar").read_text().replace("@VERSION@", version)
+                                   .encode("latin-1"))
     (caj / "Arrancar").chmod(0o755)
     (dest / "trasfondo.readme").write_bytes(manifiesto(version).encode("latin-1"))
     (caj / "Instalar.info").write_bytes(
