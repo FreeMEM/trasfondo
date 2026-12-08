@@ -74,9 +74,9 @@ def manifiesto(version):
         ("Startup", "SetEnv Trasfondo.cajon TRASFONDO:"),
         ("Startup", "Run >NIL: Execute TRASFONDO:Arrancar"),
         ("Config", "Trasfondo/Arrancar"),
-        # ("Remove", "Execute TRASFONDO:Quitar"): Quitar borra los iconos de arranque que apuntan a este cajón. Hangar
-        # lo hace desde que hangar-sistema publique el campo Remove (hecho en local, 2026-12-08); hasta entonces la
-        # tienda no aceptaría el manifiesto con él
+        # Quitar borra los iconos de arranque que apuntan a este cajón. Lo ejecuta Hangar 0.31.0 o posterior al
+        # quitar o reemplazar el paquete; los Hangar de antes no lo conocen y no hacen nada
+        ("Remove", "Execute TRASFONDO:Quitar"),
         ("Permissions", "network"),
         ("License", "MIT"),
         ("URL", "https://github.com/FreeMEM/trasfondo"),
