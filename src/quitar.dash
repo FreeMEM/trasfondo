@@ -1,0 +1,93 @@
+# Quitar: lo que Hangar ejecuta antes de quitar Trasfondo (la línea "Remove:" de su manifiesto, con TRASFONDO: aún
+# asignado). Borra de SYS:WBStartup los iconos de arranque de sus piezas, pero solo los que arrancan la pieza de este
+# cajón: su herramienta es TRASFONDO:<pieza> (los pone así TrasfondoPrefs con el paquete de Hangar) o la ruta entera
+# del cajón y la pieza (los pone así el Installer, "Work:Trasfondo/Trasfondo"). Un icono con el mismo nombre que
+# arranca otra copia de Trasfondo, en otro sitio, se queda.
+# Dice en el Shell qué quitó, en inglés (como las órdenes de Hangar que lo rodean). Sale con 0 aunque no haya nada que quitar.
+
+const PIEZAS = "Trasfondo|TrasfondoBarra|TrasfondoDock|TrasfondoVentanas"
+
+# Los textos seguidos del icono (sin bytes de control): la herramienta va ahí, acabada en un 0
+func textos(ruta: String) -> [String]
+    var r: [String] = []
+    f = file_open(ruta, 1005)
+    if f == 0
+        return r
+    end
+    t = ""
+    b = file_read_byte(f)
+    while b >= 0
+        if (b >= 32 and b < 127) or b >= 160
+            t = t + str_char(b)
+        else
+            if t.length >= 4
+                r.push(t)
+            end
+            t = ""
+        end
+        b = file_read_byte(f)
+    end
+    if t.length >= 4
+        r.push(t)
+    end
+    file_close(f)
+    return r
+end
+
+# ¿Arranca este icono la pieza de este cajón? (el byte de antes del texto puede ser el largo, si es imprimible)
+func es_nuestro(ruta: String, buenas: [String]) -> Bool
+    for t in textos(ruta)
+        l = str_lower(t)
+        for b in buenas
+            if l == b or (l.length == b.length + 1 and str_ends(l, b))
+                return true
+            end
+        end
+    end
+    return false
+end
+
+# ¿Está asignado TRASFONDO:? (mirarlo con dir_change, sin él, sacaría la petición de "pon el volumen")
+func asignado() -> Bool
+    n = assigns_read()
+    for i in (0..n - 1)
+        if str_upper(assign_name(i)) == "TRASFONDO"
+            return true
+        end
+    end
+    return false
+end
+
+Main
+    if not asignado() or not dir_change("TRASFONDO:")
+        Print "Quitar: TRASFONDO: is not assigned; nothing touched."
+        program_exit(0)
+    end
+    cajon = dir_current()
+    if not str_ends(cajon, ":")
+        cajon = cajon + "/"
+    end
+    quitados = 0
+    var piezas: [String] = str_split(PIEZAS, "|")
+    for p in piezas
+        icono = "SYS:WBStartup/" + p + ".info"
+        if not file_exists(icono)
+            continue
+        end
+        var buenas: [String] = [str_lower("TRASFONDO:" + p), str_lower(cajon + p)]
+        if es_nuestro(icono, buenas)
+            if file_delete(icono)
+                Print "Quitar: deleted " + icono
+                quitados = quitados + 1
+            else
+                Print "Quitar: could not delete " + icono
+            end
+        else
+            Print "Quitar: " + icono + " starts another Trasfondo; left alone."
+        end
+    end
+    if quitados == 0
+        Print "Quitar: nothing in SYS:WBStartup."
+    end
+    program_exit(0)
+end

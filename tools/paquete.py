@@ -34,7 +34,7 @@ DASH = Path(os.environ.get("DASH", Path.home() / "Projects/FreeMEMLang"))
 # fuente → nombre en el Amiga; las que arrancan con el Workbench llevan icono de herramienta y de arranque
 PIEZAS = {"trasfondo": "Trasfondo", "barra": "TrasfondoBarra", "panel": "TrasfondoPanel", "aviso": "TrasfondoAviso",
           "rapido": "TrasfondoRapido", "dock": "TrasfondoDock", "ventanas": "TrasfondoVentanas",
-          "trasfondoprefs": "TrasfondoPrefs", "avisa": "Avisa", "archivos": "TrasfondoArchivos"}
+          "trasfondoprefs": "TrasfondoPrefs", "avisa": "Avisa", "archivos": "TrasfondoArchivos", "quitar": "Quitar"}
 CON_ICONO = ["Trasfondo", "TrasfondoBarra", "TrasfondoDock", "TrasfondoVentanas"]
 
 
@@ -74,6 +74,9 @@ def manifiesto(version):
         ("Startup", "SetEnv Trasfondo.cajon TRASFONDO:"),
         ("Startup", "Run >NIL: Execute TRASFONDO:Arrancar"),
         ("Config", "Trasfondo/Arrancar"),
+        # ("Remove", "Execute TRASFONDO:Quitar"): Quitar borra los iconos de arranque que apuntan a este cajón. Hangar
+        # lo hace desde que hangar-sistema publique el campo Remove (hecho en local, 2026-12-08); hasta entonces la
+        # tienda no aceptaría el manifiesto con él
         ("Permissions", "network"),
         ("License", "MIT"),
         ("URL", "https://github.com/FreeMEM/trasfondo"),
