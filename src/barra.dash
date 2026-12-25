@@ -32,6 +32,7 @@ const MARGEN = 6             # entre el borde de la pantalla y la primera píldo
 const HUECO = 6              # entre dos píldoras
 const RELLENO = 10           # dentro de la píldora, a cada lado del texto
 const ICONO = 16             # lo que ocupa un icono dentro de su píldora
+const SIN_AVISO = 5000       # ms entre dos miradas a un fichero que no se puede vigilar (ver toca_mirar)
 
 var C_FONDO: Int = 0x101317
 var C_PILDORA: Int = 0x262b33
@@ -54,6 +55,10 @@ var seg_temp: Int = 0        # segundos desde que se leyó la temperatura (cada 
 var aviso: String = "TrasfondoAviso"   # la orden que enseña el último aviso
 var avisos_tam: Int = -1     # el tamaño de ENV:Trasfondo.avisos la última vez que se miró
 var n_avisos: Int = 0
+var v_avisos: Int = 0        # su file_notify y el de ENV:TrasfondoEspacio; 0 sin él
+var v_espacio: Int = 0
+var visto_avisos: Int = -SIN_AVISO    # time_ms de la última vez que se miró cada uno, para cuando no hay file_notify
+var visto_espacio: Int = -SIN_AVISO
 var titulo: Bool = false     # ESTILO=TITULO: dentro de la barra de título de la pantalla, a la derecha, sin taparla
 var delante: Bool = false    # PROFUNDIDAD=DELANTE: siempre delante de las ventanas; si no, detrás, como el título
 var ancho_t: Int = 0         # lo que mide entonces la ventana (cambia con los textos)
@@ -70,7 +75,26 @@ var esp_total: Int = 0
 var esp_x: Int = 0           # dónde empiezan los puntos en la barra y lo que ocupa cada uno (para pulsarlos)
 var esp_paso: Int = 0
 
+# Si hay que mirar otra vez un fichero de ENV:: cuando el sistema avisa de que cambió; si no se puede vigilar, cada
+# SIN_AVISO. Antes se miraban los dos en cada vuelta, cinco veces por segundo. Con ENVARC: añadida a ENV:, buscar el
+# que no está llega al disco, y un PFS3 anterior a octubre de 2026 no guarda lo escrito hasta que pasa casi un
+# segundo sin que le pidan nada: no guardaba nunca y al reiniciar se perdía (lo contó Marcus, marjue12255, issue 5)
+func toca_mirar(vigilado: Int, visto: Int) -> Bool
+    if vigilado != 0
+        return file_changed(vigilado)
+    end
+    return time_ms() - visto >= SIN_AVISO
+end
+
 func mirar_espacio() -> Bool
+    if not toca_mirar(v_espacio, visto_espacio)
+        return false
+    end
+    visto_espacio = time_ms()
+    return leer_espacio()
+end
+
+func leer_espacio() -> Bool
     n = 0
     total = 0
     if file_exists("ENV:TrasfondoEspacio")
@@ -195,6 +219,10 @@ end
 
 # mira si cambiaron los avisos; si llegó uno nuevo, lo enseña
 func mirar_avisos() -> Bool
+    if not toca_mirar(v_avisos, visto_avisos)
+        return false
+    end
+    visto_avisos = time_ms()
     tam = 0
     if file_exists(AVISOS)
         tam = file_size(AVISOS)
@@ -582,6 +610,9 @@ Main
         end
         cpu_start()
         temp = pistorm_temperature()
+        v_avisos = file_notify(AVISOS)
+        v_espacio = file_notify("ENV:TrasfondoEspacio")
+        ok = leer_espacio()                  # (después de vigilarlo: lo que cambie desde aquí avisa)
         avisos_tam = 0
         if file_exists(AVISOS)               # los que ya había no se enseñan otra vez
             avisos_tam = file_size(AVISOS)
