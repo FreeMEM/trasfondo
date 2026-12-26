@@ -84,6 +84,10 @@ updates itself with one click, TrasfondoPrefs and Exchange. On [YouTube](https:/
   gets its dot (reported by Ferrán García). On AmigaOS 3.0 and 3.1 the Workbench does not let another program open
   a drawer: it opens in TrasfondoArchivos if MUI is there and, if not, a notification explains it (reported by
   Santi). The same goes for the Prefs button and the drawers of the quick settings.
+- **VisualPrefs, Plumage and other programs that close the Workbench** to apply their changes: the monitor, the bar, the
+  dock and TrasfondoVentanas quit by themselves and come back when the screen opens again (reported by Oskis R.P).
+  It needs `screennotify.library` in `LIBS:` (Aminet, `util/libs/ScreenNotify10.lha`; CoffinOS already has it). Without
+  it, Trasfondo has to be stopped by hand, as before.
 - **TrasfondoVentanas**: any program's windows as on a modern desktop, without patching the system. Dropping a
   dragged window against an edge snaps it: left or right, that half; a corner, that quarter; the top, the whole
   screen. Dragging it away from the edge brings its size back. A double click on the title bar maximizes it and
@@ -174,7 +178,7 @@ window.
 
 ## Installation and use
 
-1. Unpack `trasfondo-2.11.8.lha` (from the
+1. Unpack `trasfondo-2.11.9.lha` (from the
    [releases](https://github.com/FreeMEM/trasfondo/releases) page) into any drawer: you get the `Trasfondo` drawer.
 2. Double-click **Instalar** (the installer). It asks where to put the `Trasfondo` drawer with all the pieces
    and which ones start with the Workbench (it puts their icons in `SYS:WBStartup`). It puts **TrasfondoPrefs**
