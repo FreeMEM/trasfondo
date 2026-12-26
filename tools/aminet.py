@@ -2,7 +2,7 @@
 """Trasfondo en Aminet (util/moni): build/aminet/Trasfondo.lha y Trasfondo.readme, y con --subir por FTP a
 main.aminet.net/new. Usa tools/aminet.py de Tachyon (~/Projects/tachyon: comprobaciones de Aminet, remitente). Sube
 build/trasfondo-X.Y.Z.lha tal cual (el de la release). Aminet tenía la 2.9.5; la 2.9.13 se subió el 21/11/2026 y la 2.11.7 el
-08/12/2026 (las dos, lo pidió el usuario).
+08/12/2026 y la 2.11.8 el 26/12/2026 (las tres, lo pidió el usuario).
 
     python3 tools/aminet.py 2.9.13 [--subir]
 """
@@ -68,8 +68,15 @@ Source code (MIT licence), issues and every release:
 https://github.com/FreeMEM/trasfondo
 Website: https://trasfondo.freemem.space
 
-What's new since 2.9.13
------------------------
+What's new in 2.11.8
+--------------------
+- Important fix: with PFS3 disks and ENVARC: added to ENV:, files saved to
+  disk could be lost on reboot while TrasfondoBarra was running (reported by
+  Marcus, marjue12255).
+- Removing it with Hangar now really removes its startup icons.
+
+From 2.9.13 to 2.11.7
+---------------------
 - Dock: right-button menu, stacks, reordering, drawers that open, and
   dropping icons on it while hidden (stacks: Ernesto Laura de la Fuente and
   Ferran Garcia; drawers: Ferran Garcia).
@@ -86,8 +93,7 @@ What's new since 2.9.13
 - TrasfondoPrefs no longer hangs at 100 % CPU, nor takes 15-20 s on the
   Windows page, on a PiStorm with Emu68 (reported by Oskis R.P and Ferran
   Garcia).
-- Installed with Hangar it needs no Installer, and removing it also removes
-  its startup icons.
+- Installed with Hangar it needs no Installer.
 """,
 }
 ver = sys.argv[1]
