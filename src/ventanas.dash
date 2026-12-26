@@ -112,6 +112,9 @@ var m_x: Int = 0
 var m_y: Int = 0
 var m_letra: Int = 0
 var m_alt: Bool = false      # el menú es el de Alt+Tab: se elige al soltar Alt
+var m_alt_visto: Bool = false   # el teclado dice que Alt está pulsado
+var m_alt_desde: Int = 0     # cuándo fue el último Tab (time_ms)
+const ALT_ESPERA = 800       # ms sin otro Tab para elegir, si Alt no se ve
 var m_ids: [Int] = []        # las ventanas de Alt+Tab
 var con_alt_tab: Bool = true
 var C_M_FONDO: Int = 0x2a2e35
@@ -1237,8 +1240,12 @@ func m_cerrar()
 end
 
 # Alt+Tab: la lista de ventanas (la activa primero, luego de delante a detrás), con la siguiente elegida; soltar Alt
-# va a ella, Tab avanza, Mayús+Tab vuelve, Esc no hace nada
+# va a ella, Tab avanza, Mayús+Tab vuelve, Esc no hace nada. Unas teclas que no vienen del teclado (un servidor de
+# RDP) no cuentan en input_qualifiers: Alt parecía suelto, la lista se cerraba nada más salir y siempre se iba a la
+# segunda. Con ellas se elige cuando pasa un rato sin otro Tab (lo contó Ferrán García)
 func a_abrir(atras: Bool)
+    m_alt_visto = input_qualifiers() & (16 + 32) != 0
+    m_alt_desde = time_ms()
     m_cerrar()
     n = wm_read()
     activa = wm_active()
@@ -1407,7 +1414,11 @@ func m_bucle() -> Int
         c = cx_wait(30)
         x = wm_pointer_x()
         y = wm_pointer_y()
-        if m_alt and c == 0 and input_qualifiers() & (16 + 32) == 0
+        alt = m_alt and input_qualifiers() & (16 + 32) != 0
+        if alt
+            m_alt_visto = true
+        end
+        if m_alt and c == 0 and not alt and (m_alt_visto or time_ms() - m_alt_desde >= ALT_ESPERA)
             k = m_sel                  # Alt+Tab: Alt suelto, a la elegida
             m_cerrar()
             if k >= 0
@@ -1419,6 +1430,7 @@ func m_bucle() -> Int
             else
                 m_sel = (m_sel + m_ops.length - 1) % m_ops.length
             end
+            m_alt_desde = time_ms()
             m_pintar()
         elif c == 0 and m_alt
             vueltas = vueltas + 1
