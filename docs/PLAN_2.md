@@ -249,3 +249,8 @@ Abiertas:
   Trasfondo que ya vigila la red para la calidad del WiFi y la velocidad. En las preferencias, una casilla para
   activarlo y la ruta de la carpeta. Su caso: activa la red a mano y luego siempre abre aSynergy y AmiSync, y a
   menudo Tachyon y LumiGram.
+- **En AmigaOS 4** (el Trasfondo de 68k, 2026-12-26). Allí un programa de 68k no puede medir la CPU (`cpu_start` da
+  `false`). El monitor se cierra solo: tiene que decir por qué, o seguir sin la CPU. La barra marca 0 % de CPU y de
+  memoria: sin medida, que no ponga la cifra; la memoria sale a 0 porque allí la chip y la fast son la misma y, sumadas,
+  se pasan. La barra, el dock, el explorador y las preferencias se abren. El panel, el rápido, las ventanas y los avisos,
+  sin probar.
