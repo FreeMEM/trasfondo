@@ -3,36 +3,95 @@
 ; preferencias, TrasfondoPrefs, a SYS:Prefs, la orden Avisa a C: y el catálogo en castellano a LOCALE:Catalogs.
 ; Quita el Trasfondo de antes (1.x: un solo programa, "trasfondo") de donde lo dejaba su instalador, y pone en
 ; SYS:WBStartup un icono de proyecto por cada pieza que tiene que arrancar con el Workbench.
-; Habla en inglés, o en castellano si el sistema lo está (@language). Este fichero se escribe en UTF-8 y
+; Habla en el idioma del sistema (@language) si está entre los de abajo, y si no, en inglés. Este fichero se escribe en UTF-8 y
 ; tools/paquete.py lo pasa a ISO-8859-1, que es lo que lee el Amiga.
 
 (set @app-name "Trasfondo")
-(set #es (= @language "español"))
+
+; --- El idioma: el del sistema (@language), con el nombre que le da Locale ("deutsch") o el inglés ("german"); el que no
+; esté aquí, en inglés. Cada texto es un (select #habla ...) en este orden: inglés, español, alemán, francés, italiano,
+; portugués, sueco y finlandés. Los que no son inglés ni español no los ha revisado un nativo ---
+; (el Installer del 3.1 no mira Locale y dice siempre "english": entonces, el de ENV:Language, que pone IPrefs)
+(set #lengua @language)
+(if (= #lengua "english") (set #lengua (getenv "Language")))
+(set #habla 0)
+(if (OR (= #lengua "español") (= #lengua "spanish")) (set #habla 1))
+(if (OR (= #lengua "deutsch") (= #lengua "german")) (set #habla 2))
+(if (OR (= #lengua "français") (= #lengua "french")) (set #habla 3))
+(if (OR (= #lengua "italiano") (= #lengua "italian")) (set #habla 4))
+(if (OR (= #lengua "português") (= #lengua "portuguese")) (set #habla 5))
+(if (OR (= #lengua "svenska") (= #lengua "swedish")) (set #habla 6))
+(if (OR (= #lengua "suomi") (= #lengua "finnish")) (set #habla 7))
+
 (set #avisos "")
 
 (welcome
-    (if #es "Este programa instala Trasfondo 2.0, escrito en Dash: el monitor de recursos en el fondo del Workbench, una barra arriba con sus paneles, un dock y teclas para las ventanas."
-            "This program installs Trasfondo 2.0, written in Dash: the resource monitor on the Workbench backdrop, a bar at the top with its panels, a dock and keys for the windows."))
+    (select #habla
+        "This program installs Trasfondo 2.0, written in Dash: the resource monitor on the Workbench backdrop, a bar at the top with its panels, a dock and keys for the windows."
+        "Este programa instala Trasfondo 2.0, escrito en Dash: el monitor de recursos en el fondo del Workbench, una barra arriba con sus paneles, un dock y teclas para las ventanas."
+        "Dieses Programm installiert Trasfondo 2.0, geschrieben in Dash: den Systemmonitor im Hintergrund der Workbench, eine Leiste am oberen Rand mit ihren Feldern, ein Dock und Tasten für die Fenster."
+        "Ce programme installe Trasfondo 2.0, écrit en Dash : le moniteur de ressources sur le fond du Workbench, une barre en haut avec ses panneaux, un dock et des touches pour les fenêtres."
+        "Questo programma installa Trasfondo 2.0, scritto in Dash: il monitor delle risorse sullo sfondo del Workbench, una barra in alto con i suoi pannelli, un dock e tasti per le finestre."
+        "Este programa instala o Trasfondo 2.0, escrito em Dash: o monitor de recursos no fundo do Workbench, uma barra em cima com os seus painéis, uma dock e teclas para as janelas."
+        "Det här programmet installerar Trasfondo 2.0, skrivet i Dash: resursövervakaren på Workbenchens bakgrund, en list högst upp med sina paneler, en docka och tangenter för fönstren."
+        "Tämä ohjelma asentaa Trasfondo 2.0:n, joka on kirjoitettu Dashilla: resurssimonitori Workbenchin taustalla, yläreunan palkki paneeleineen, telakka ja näppäimet ikkunoille."))
 
 ; --- Lo que necesita (solo avisa: se instala igual) ---
 (if (< (/ (getversion "exec.library" (resident)) 65536) 39)
     (set #avisos (cat #avisos
-        (if #es "- Trasfondo necesita AmigaOS 3.0 o superior.\n"
-                "- Trasfondo needs AmigaOS 3.0 or later.\n"))))
+        (select #habla
+            "- Trasfondo needs AmigaOS 3.0 or later.\n"
+            "- Trasfondo necesita AmigaOS 3.0 o superior.\n"
+            "- Trasfondo benötigt AmigaOS 3.0 oder neuer.\n"
+            "- Trasfondo nécessite AmigaOS 3.0 ou plus récent.\n"
+            "- Trasfondo richiede AmigaOS 3.0 o successivo.\n"
+            "- O Trasfondo precisa do AmigaOS 3.0 ou superior.\n"
+            "- Trasfondo kräver AmigaOS 3.0 eller senare.\n"
+            "- Trasfondo vaatii AmigaOS 3.0:n tai uudemman.\n"))))
 (if (not (exists "LIBS:commodities.library"))
     (if (not (exists "SYS:Libs/commodities.library"))
         (set #avisos (cat #avisos
-            (if #es "- No se encuentra commodities.library: el fondo funcionará, pero no saldrá en Exchange, y las teclas de las ventanas no.\n"
-                    "- commodities.library is missing: the backdrop will work, but it will not show up in Exchange, and the window keys will not work.\n")))))
+            (select #habla
+                "- commodities.library is missing: the backdrop will work, but it will not show up in Exchange, and the window keys will not work.\n"
+                "- No se encuentra commodities.library: el fondo funcionará, pero no saldrá en Exchange, y las teclas de las ventanas no.\n"
+                "- commodities.library fehlt: Der Hintergrund funktioniert, erscheint aber nicht in Exchange, und die Fenstertasten funktionieren nicht.\n"
+                "- commodities.library est absente : le fond fonctionnera, mais il n'apparaîtra pas dans Exchange, et les touches des fenêtres ne marcheront pas.\n"
+                "- Manca commodities.library: lo sfondo funzionerà, ma non apparirà in Exchange, e i tasti delle finestre non funzioneranno.\n"
+                "- Falta a commodities.library: o fundo funcionará, mas não aparecerá no Exchange, e as teclas das janelas não funcionarão.\n"
+                "- commodities.library saknas: bakgrunden fungerar, men syns inte i Exchange, och fönstertangenterna fungerar inte.\n"
+                "- commodities.library puuttuu: tausta toimii, mutta ei näy Exchangessa, eivätkä ikkunoiden näppäimet toimi.\n")))))
 (set #avisos (cat #avisos
-    (if #es "- La barra, sus paneles y el dock necesitan una pantalla RTG (tarjeta gráfica, 15 bits o más). Sin ella, el fondo y las ventanas funcionan igual.\n"
-            "- The bar, its panels and the dock need an RTG screen (graphics card, 15 bits or more). Without one, the backdrop and the windows work all the same.\n")))
-(message (cat (if #es "Antes de empezar:\n\n" "Before starting:\n\n") #avisos))
+    (select #habla
+        "- The bar, its panels and the dock need an RTG screen (graphics card, 15 bits or more). Without one, the backdrop and the windows work all the same.\n"
+        "- La barra, sus paneles y el dock necesitan una pantalla RTG (tarjeta gráfica, 15 bits o más). Sin ella, el fondo y las ventanas funcionan igual.\n"
+        "- Die Leiste, ihre Felder und das Dock benötigen einen RTG-Bildschirm (Grafikkarte, 15 Bit oder mehr). Ohne ihn funktionieren der Hintergrund und die Fenster trotzdem.\n"
+        "- La barre, ses panneaux et le dock ont besoin d'un écran RTG (carte graphique, 15 bits ou plus). Sans lui, le fond et les fenêtres fonctionnent quand même.\n"
+        "- La barra, i suoi pannelli e il dock richiedono uno schermo RTG (scheda grafica, 15 bit o più). Senza, lo sfondo e le finestre funzionano lo stesso.\n"
+        "- A barra, os seus painéis e a dock precisam de um ecrã RTG (placa gráfica, 15 bits ou mais). Sem ele, o fundo e as janelas funcionam na mesma.\n"
+        "- Listen, dess paneler och dockan kräver en RTG-skärm (grafikkort, 15 bitar eller mer). Utan den fungerar bakgrunden och fönstren ändå.\n"
+        "- Palkki, sen paneelit ja telakka tarvitsevat RTG-näytön (näytönohjain, vähintään 15 bittiä). Ilman sitä tausta ja ikkunat toimivat silti.\n")))
+(message (cat (select #habla
+                  "Before starting:\n\n"
+                  "Antes de empezar:\n\n"
+                  "Bevor es losgeht:\n\n"
+                  "Avant de commencer :\n\n"
+                  "Prima di iniziare:\n\n"
+                  "Antes de começar:\n\n"
+                  "Innan vi börjar:\n\n"
+                  "Ennen aloittamista:\n\n") #avisos))
 
 ; --- Dónde ---
 (set #donde
     (askdir
-        (prompt (if #es "¿Dónde pongo el cajón Trasfondo?" "Where should the Trasfondo drawer go?"))
+        (prompt (select #habla
+                    "Where should the Trasfondo drawer go?"
+                    "¿Dónde pongo el cajón Trasfondo?"
+                    "Wohin soll die Schublade Trasfondo?"
+                    "Où placer le tiroir Trasfondo ?"
+                    "Dove metto il cassetto Trasfondo?"
+                    "Onde ponho a gaveta Trasfondo?"
+                    "Var ska lådan Trasfondo placeras?"
+                    "Mihin Trasfondo-laatikko sijoitetaan?"))
         (help @askdir-help)
         (default "SYS:Utilities")))
 (set #cajon (tackon #donde "Trasfondo"))
@@ -57,8 +116,15 @@
 (set #viejo #donde)
 (P_QUITAR_VIEJO)
 (if (<> #quitado "")
-    (message (cat (if #es "Quitado el Trasfondo de antes (sus preferencias se quedan y valen para este):\n\n"
-                          "Removed the previous Trasfondo (its preferences stay, and this one uses them):\n\n")
+    (message (cat (select #habla
+                      "Removed the previous Trasfondo (its preferences stay, and this one uses them):\n\n"
+                      "Quitado el Trasfondo de antes (sus preferencias se quedan y valen para este):\n\n"
+                      "Das bisherige Trasfondo wurde entfernt (seine Einstellungen bleiben erhalten und gelten auch für dieses):\n\n"
+                      "L'ancien Trasfondo a été supprimé (ses préférences restent et servent pour celui-ci) :\n\n"
+                      "Il Trasfondo precedente è stato rimosso (le sue preferenze restano e valgono per questo):\n\n"
+                      "O Trasfondo anterior foi removido (as suas preferências ficam e servem para este):\n\n"
+                      "Det tidigare Trasfondo har tagits bort (dess inställningar finns kvar och gäller för det här):\n\n"
+                      "Aiempi Trasfondo on poistettu (sen asetukset säilyvät ja ovat käytössä tässä):\n\n")
                   #quitado)))
 
 ; --- Copiar (los iconos, sin la posición que traen del paquete: cada cajón coloca los suyos) ---
@@ -66,7 +132,15 @@
     (makedir #cajon (infos)))
 (procedure P_COPIAR
     (copyfiles
-        (prompt (if #es "Copiando Trasfondo" "Copying Trasfondo"))
+        (prompt (select #habla
+                    "Copying Trasfondo"
+                    "Copiando Trasfondo"
+                    "Trasfondo wird kopiert"
+                    "Copie de Trasfondo"
+                    "Copia di Trasfondo"
+                    "A copiar o Trasfondo"
+                    "Kopierar Trasfondo"
+                    "Kopioidaan Trasfondo"))
         (help @copyfiles-help)
         (source #pieza)
         (dest #cajon)
@@ -93,14 +167,30 @@
 (set #pieza "LICENSE")
 (P_COPIAR)
 (copyfiles
-    (prompt (if #es "Copiando los catálogos" "Copying the catalogs"))
+    (prompt (select #habla
+                "Copying the catalogs"
+                "Copiando los catálogos"
+                "Die Kataloge werden kopiert"
+                "Copie des catalogues"
+                "Copia dei cataloghi"
+                "A copiar os catálogos"
+                "Kopierar katalogerna"
+                "Kopioidaan luettelot"))
     (help @copyfiles-help)
     (source "Catalogs")
     (dest (tackon #cajon "Catalogs"))
     (all))
 ; los iconos de arranque, con la ruta de su pieza
 (copyfiles
-    (prompt (if #es "Copiando los iconos de arranque" "Copying the startup icons"))
+    (prompt (select #habla
+                "Copying the startup icons"
+                "Copiando los iconos de arranque"
+                "Die Startsymbole werden kopiert"
+                "Copie des icônes de démarrage"
+                "Copia delle icone di avvio"
+                "A copiar os ícones de arranque"
+                "Kopierar startikonerna"
+                "Kopioidaan käynnistyskuvakkeet"))
     (help @copyfiles-help)
     (source "Arranque")
     (dest (tackon #cajon "Arranque"))
@@ -122,7 +212,15 @@
 (tooltype (dest (tackon #cajon "LEEME")) (noposition))
 
 (copyfiles
-    (prompt (if #es "Copiando sus preferencias" "Copying its preferences"))
+    (prompt (select #habla
+                "Copying its preferences"
+                "Copiando sus preferencias"
+                "Die Einstellungen werden kopiert"
+                "Copie de ses préférences"
+                "Copia delle sue preferenze"
+                "A copiar as suas preferências"
+                "Kopierar dess inställningar"
+                "Kopioidaan asetukset"))
     (help @copyfiles-help)
     (source "TrasfondoPrefs")
     (dest "SYS:Prefs")
@@ -130,7 +228,15 @@
     (infos))
 (tooltype (dest "SYS:Prefs/TrasfondoPrefs") (noposition))
 (copyfiles
-    (prompt (if #es "Copiando la orden Avisa" "Copying the Avisa command"))
+    (prompt (select #habla
+                "Copying the Avisa command"
+                "Copiando la orden Avisa"
+                "Der Befehl Avisa wird kopiert"
+                "Copie de la commande Avisa"
+                "Copia del comando Avisa"
+                "A copiar o comando Avisa"
+                "Kopierar kommandot Avisa"
+                "Kopioidaan Avisa-komento"))
     (help @copyfiles-help)
     (source "Avisa")
     (dest "C:")
@@ -150,7 +256,15 @@
             (if (not (exists (cat "LOCALE:Catalogs/" #idioma) (noreq)))
                 (makedir (cat "LOCALE:Catalogs/" #idioma) (safe)))
             (copyfiles
-                (prompt (if #es "Copiando el catálogo en castellano" "Copying the Spanish catalog"))
+                (prompt (select #habla
+                            "Copying the Spanish catalog"
+                            "Copiando el catálogo en castellano"
+                            "Der spanische Katalog wird kopiert"
+                            "Copie du catalogue espagnol"
+                            "Copia del catalogo spagnolo"
+                            "A copiar o catálogo espanhol"
+                            "Kopierar den spanska katalogen"
+                            "Kopioidaan espanjankielinen luettelo"))
                 (help @copyfiles-help)
                 (source (cat "Catalogs/" #idioma "/Trasfondo.catalog"))
                 (dest (cat "LOCALE:Catalogs/" #idioma))))))
@@ -162,19 +276,73 @@
 ; --- Qué arranca con el Workbench ---
 (set #arranque
     (askoptions
-        (prompt (if #es "¿Qué piezas arrancan solas cada vez que se abre el Workbench?\n(Se cambia luego en TrasfondoPrefs, sección Arranque.)"
-                        "Which pieces start by themselves every time the Workbench opens?\n(It can be changed later in TrasfondoPrefs, Startup section.)"))
-        (help (if #es "Cada pieza marcada deja un icono en SYS:WBStartup que la arranca. La barra y el dock solo se ven con una pantalla RTG."
-                      "Each piece marked leaves an icon in SYS:WBStartup that starts it. The bar and the dock are only seen on an RTG screen."))
-        (choices (if #es "El fondo (Trasfondo)" "The backdrop (Trasfondo)")
-                 (if #es "La barra (TrasfondoBarra)" "The bar (TrasfondoBarra)")
-                 (if #es "El dock (TrasfondoDock)" "The dock (TrasfondoDock)")
-                 (if #es "Las ventanas (TrasfondoVentanas)" "The windows (TrasfondoVentanas)"))
+        (prompt (select #habla
+                    "Which pieces start by themselves every time the Workbench opens?\n(It can be changed later in TrasfondoPrefs, Startup section.)"
+                    "¿Qué piezas arrancan solas cada vez que se abre el Workbench?\n(Se cambia luego en TrasfondoPrefs, sección Arranque.)"
+                    "Welche Teile sollen bei jedem Öffnen der Workbench von selbst starten?\n(Das lässt sich später in TrasfondoPrefs ändern, Abschnitt Startup.)"
+                    "Quels éléments démarrent tout seuls à chaque ouverture du Workbench ?\n(Modifiable ensuite dans TrasfondoPrefs, section Startup.)"
+                    "Quali parti partono da sole ogni volta che si apre il Workbench?\n(Si può cambiare dopo in TrasfondoPrefs, sezione Startup.)"
+                    "Que peças arrancam sozinhas sempre que o Workbench abre?\n(Pode mudar-se depois no TrasfondoPrefs, secção Startup.)"
+                    "Vilka delar ska starta av sig själva varje gång Workbench öppnas?\n(Det kan ändras senare i TrasfondoPrefs, avsnittet Startup.)"
+                    "Mitkä osat käynnistyvät itsestään aina, kun Workbench avataan?\n(Tämän voi muuttaa myöhemmin TrasfondoPrefsissä, osiossa Startup.)"))
+        (help (select #habla
+                  "Each piece marked leaves an icon in SYS:WBStartup that starts it. The bar and the dock are only seen on an RTG screen."
+                  "Cada pieza marcada deja un icono en SYS:WBStartup que la arranca. La barra y el dock solo se ven con una pantalla RTG."
+                  "Jedes markierte Teil legt ein Symbol in SYS:WBStartup ab, das es startet. Die Leiste und das Dock sind nur auf einem RTG-Bildschirm zu sehen."
+                  "Chaque élément coché laisse dans SYS:WBStartup une icône qui le démarre. La barre et le dock ne se voient que sur un écran RTG."
+                  "Ogni parte selezionata lascia in SYS:WBStartup un'icona che la avvia. La barra e il dock si vedono solo su uno schermo RTG."
+                  "Cada peça marcada deixa um ícone em SYS:WBStartup que a arranca. A barra e a dock só se veem num ecrã RTG."
+                  "Varje markerad del lägger en ikon i SYS:WBStartup som startar den. Listen och dockan syns bara på en RTG-skärm."
+                  "Jokainen merkitty osa jättää SYS:WBStartupiin kuvakkeen, joka käynnistää sen. Palkki ja telakka näkyvät vain RTG-näytöllä."))
+        (choices (select #habla
+                     "The backdrop (Trasfondo)"
+                     "El fondo (Trasfondo)"
+                     "Der Hintergrund (Trasfondo)"
+                     "Le fond (Trasfondo)"
+                     "Lo sfondo (Trasfondo)"
+                     "O fundo (Trasfondo)"
+                     "Bakgrunden (Trasfondo)"
+                     "Tausta (Trasfondo)")
+                 (select #habla
+                     "The bar (TrasfondoBarra)"
+                     "La barra (TrasfondoBarra)"
+                     "Die Leiste (TrasfondoBarra)"
+                     "La barre (TrasfondoBarra)"
+                     "La barra (TrasfondoBarra)"
+                     "A barra (TrasfondoBarra)"
+                     "Listen (TrasfondoBarra)"
+                     "Palkki (TrasfondoBarra)")
+                 (select #habla
+                     "The dock (TrasfondoDock)"
+                     "El dock (TrasfondoDock)"
+                     "Das Dock (TrasfondoDock)"
+                     "Le dock (TrasfondoDock)"
+                     "Il dock (TrasfondoDock)"
+                     "A dock (TrasfondoDock)"
+                     "Dockan (TrasfondoDock)"
+                     "Telakka (TrasfondoDock)")
+                 (select #habla
+                     "The windows (TrasfondoVentanas)"
+                     "Las ventanas (TrasfondoVentanas)"
+                     "Die Fenster (TrasfondoVentanas)"
+                     "Les fenêtres (TrasfondoVentanas)"
+                     "Le finestre (TrasfondoVentanas)"
+                     "As janelas (TrasfondoVentanas)"
+                     "Fönstren (TrasfondoVentanas)"
+                     "Ikkunat (TrasfondoVentanas)"))
         (default 15)))
 (procedure P_ARRANQUE
     (if (IN #arranque #bit)
         (copyfiles
-            (prompt (if #es "Poniendo el arranque" "Setting the startup"))
+            (prompt (select #habla
+                        "Setting the startup"
+                        "Poniendo el arranque"
+                        "Der Start wird eingerichtet"
+                        "Mise en place du démarrage"
+                        "Impostazione dell'avvio"
+                        "A preparar o arranque"
+                        "Ställer in starten"
+                        "Asetetaan käynnistys"))
             (help @copyfiles-help)
             (source (tackon #cajon (cat "Arranque/" #pieza ".info")))
             (dest "SYS:WBStartup")
@@ -196,17 +364,58 @@
 
 ; --- Arrancarlo ya ---
 (if (askbool
-        (prompt (if #es "Trasfondo está instalado. ¿Arranco ya las piezas marcadas?" "Trasfondo is installed. Start the pieces marked now?"))
-        (help (if #es "Si alguna ya estaba en marcha (también el Trasfondo de antes), se para y arranca la nueva."
-                      "If one was already running (also the previous Trasfondo), it is stopped and the new one starts."))
-        (choices (if #es "Sí" "Yes") "No")
+        (prompt (select #habla
+                    "Trasfondo is installed. Start the pieces marked now?"
+                    "Trasfondo está instalado. ¿Arranco ya las piezas marcadas?"
+                    "Trasfondo ist installiert. Die markierten Teile jetzt starten?"
+                    "Trasfondo est installé. Démarrer maintenant les éléments cochés ?"
+                    "Trasfondo è installato. Avvio ora le parti selezionate?"
+                    "O Trasfondo está instalado. Arranco já as peças marcadas?"
+                    "Trasfondo är installerat. Starta de markerade delarna nu?"
+                    "Trasfondo on asennettu. Käynnistetäänkö merkityt osat nyt?"))
+        (help (select #habla
+                  "If one was already running (also the previous Trasfondo), it is stopped and the new one starts."
+                  "Si alguna ya estaba en marcha (también el Trasfondo de antes), se para y arranca la nueva."
+                  "Falls eines schon lief (auch das bisherige Trasfondo), wird es beendet und das neue gestartet."
+                  "Si l'un d'eux tournait déjà (y compris l'ancien Trasfondo), il est arrêté et le nouveau démarre."
+                  "Se una era già in funzione (anche il Trasfondo precedente), viene fermata e parte la nuova."
+                  "Se alguma já estava em execução (também o Trasfondo anterior), é parada e arranca a nova."
+                  "Om någon redan var igång (även det tidigare Trasfondo) stoppas den och den nya startar."
+                  "Jos jokin oli jo käynnissä (myös aiempi Trasfondo), se pysäytetään ja uusi käynnistyy."))
+        (choices (select #habla
+                     "Yes"
+                     "Sí"
+                     "Ja"
+                     "Oui"
+                     "Sì"
+                     "Sim"
+                     "Ja"
+                     "Kyllä") (select #habla "No" "No" "Nein" "Non" "No" "Não" "Nej" "Ei"))
         (default 1))
     (run "SYS:Prefs/TrasfondoPrefs ARRANCAR"))
 
-(exit (if #es
+(exit (select #habla
+          (cat "Trasfondo is in " #cajon ".\n\n"
+               "Its preferences (the backdrop, the bar, the dock, the windows and what starts with the Workbench): SYS:Prefs/TrasfondoPrefs.\n"
+               "To leave a notice from the Shell: Avisa \"text\".")
           (cat "Trasfondo está en " #cajon ".\n\n"
                "Sus preferencias (el fondo, la barra, el dock, las ventanas y qué arranca con el Workbench): SYS:Prefs/TrasfondoPrefs.\n"
                "Para dejar un aviso desde el Shell: Avisa \"texto\".")
-          (cat "Trasfondo is in " #cajon ".\n\n"
-               "Its preferences (the backdrop, the bar, the dock, the windows and what starts with the Workbench): SYS:Prefs/TrasfondoPrefs.\n"
-               "To leave a notice from the Shell: Avisa \"text\".")))
+          (cat "Trasfondo ist in " #cajon ".\n\n"
+                       "Die Einstellungen (Hintergrund, Leiste, Dock, Fenster und was mit der Workbench startet): SYS:Prefs/TrasfondoPrefs.\n"
+                       "Eine Nachricht aus der Shell anzeigen: Avisa \"Text\".")
+          (cat "Trasfondo est dans " #cajon ".\n\n"
+                       "Ses préférences (le fond, la barre, le dock, les fenêtres et ce qui démarre avec le Workbench): SYS:Prefs/TrasfondoPrefs.\n"
+                       "Pour laisser un message depuis le Shell : Avisa \"texte\".")
+          (cat "Trasfondo è in " #cajon ".\n\n"
+                       "Le sue preferenze (lo sfondo, la barra, il dock, le finestre e cosa parte con il Workbench): SYS:Prefs/TrasfondoPrefs.\n"
+                       "Per lasciare un avviso dalla Shell: Avisa \"testo\".")
+          (cat "O Trasfondo está em " #cajon ".\n\n"
+                       "As suas preferências (o fundo, a barra, a dock, as janelas e o que arranca com o Workbench): SYS:Prefs/TrasfondoPrefs.\n"
+                       "Para deixar um aviso a partir da Shell: Avisa \"texto\".")
+          (cat "Trasfondo finns i " #cajon ".\n\n"
+                       "Dess inställningar (bakgrunden, listen, dockan, fönstren och vad som startar med Workbench): SYS:Prefs/TrasfondoPrefs.\n"
+                       "Lämna ett meddelande från Shell: Avisa \"text\".")
+          (cat "Trasfondo on paikassa " #cajon ".\n\n"
+                       "Sen asetukset (tausta, palkki, telakka, ikkunat ja mikä käynnistyy Workbenchin mukana): SYS:Prefs/TrasfondoPrefs.\n"
+                       "Ilmoituksen jättäminen Shellistä: Avisa \"teksti\".")))
