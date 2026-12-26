@@ -2,7 +2,7 @@
 """Trasfondo en Aminet (util/moni): build/aminet/Trasfondo.lha y Trasfondo.readme, y con --subir por FTP a
 main.aminet.net/new. Usa tools/aminet.py de Tachyon (~/Projects/tachyon: comprobaciones de Aminet, remitente). Sube
 build/trasfondo-X.Y.Z.lha tal cual (el de la release). Aminet tenía la 2.9.5; la 2.9.13 se subió el 21/11/2026 y la 2.11.7 el
-08/12/2026 y la 2.11.8 el 26/12/2026 (las tres, lo pidió el usuario).
+08/12/2026 y las 2.11.8 y 2.11.9 el 26/12/2026 (lo pidió el usuario).
 
     python3 tools/aminet.py 2.9.13 [--subir]
 """
@@ -67,6 +67,19 @@ updated and removed with Hangar (https://hangar.freemem.space).
 Source code (MIT licence), issues and every release:
 https://github.com/FreeMEM/trasfondo
 Website: https://trasfondo.freemem.space
+
+What's new in 2.11.9
+--------------------
+- VisualPrefs, Plumage and other programs that close the Workbench can apply
+  their changes while Trasfondo is running: it quits by itself and comes
+  back. Needs screennotify.library (util/libs/ScreenNotify10.lha). Reported
+  by Oskis R.P.
+- The monitor is no longer drawn on fxPaint's layers panel (reported by
+  Ferran Garcia).
+- Virtual desktops with PowerWindows: windows no longer stay in front of
+  everything (reported by Ferran Garcia).
+- Alt+Tab over remote desktop reaches every window (reported by Ferran
+  Garcia).
 
 What's new in 2.11.8
 --------------------
