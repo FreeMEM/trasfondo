@@ -890,3 +890,9 @@ Este Workbench (anterior a AmigaOS 3.5) no deja que otro programa abra un cajón
 MSG_535
 Trasfondo %s ya está instalado y en marcha
 ; Trasfondo %s is installed and running
+MSG_536
+la respuesta llegó cortada
+; the answer was cut off
+MSG_537
+Hay una versión nueva (%s), pero no se ha podido comprobar su firma
+; There is a new version (%s), but its signature could not be checked

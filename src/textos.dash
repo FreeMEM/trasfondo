@@ -414,3 +414,6 @@ const MSG_CAJON_NO_ABRE = 533
 const MSG_CAJON_SIN_WB = 534
 # TrasfondoPrefs, abierta otra vez tras actualizar y con Trasfondo ya en marcha
 const MSG_YA_AL_DIA = 535
+# la actualización: la respuesta de GitHub no llegó entera, y una versión nueva cuya firma no se pudo comprobar
+const MSG_CORTADA = 536
+const MSG_FIRMA_MAL = 537

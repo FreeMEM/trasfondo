@@ -1,0 +1,161 @@
+# Las piezas que faltan se bajan solo si hay dónde ponerlas y una vez por arranque, y una versión nueva sin firma buena no
+# es "tienes la última" (tests/prueba_piezas.py la lanza en el emulador, sin red):
+import "textos.dash"
+import "actualizar.dash"
+
+var bien: Int = 0
+var mal: Int = 0
+
+func ver(que: String, si: Bool)
+    if si
+        bien = bien + 1
+    else
+        mal = mal + 1
+        Print "MAL: " + que
+    end
+end
+
+func ceros(n: Int) -> String
+    r = ""
+    for i in (1..n)
+        r = r + "0"
+    end
+    return r
+end
+
+# la respuesta de la API, en el búfer de http, con la firma dada por buena o no
+func respuesta(version: String, firmada: Bool, con_barra: Bool)
+    cifras = ceros(64)
+    var nombres: [String] = ["trasfondo", "TrasfondoPrefs"]
+    if con_barra
+        nombres.push("TrasfondoBarra")
+    end
+    j = "{\"tag_name\": \"v" + version + "\", \"assets\": ["
+    notas = ""
+    mensaje = "Trasfondo " + version + "\n"
+    for n in nombres
+        j = j + "{\"name\": \"" + n + "\", \"size\": 10, \"browser_download_url\": \"https://x/" + n + "\"}, "
+        notas = notas + "[sha256 " + cifras + " " + n + "] "
+        mensaje = mensaje + cifras + " " + n + "\n"
+    end
+    firma = ceros(128)
+    j = "HTTP/1.0 200 OK\r\nA: b\r\n\r\n" + j + "], \"body\": \"" + notas + "[firma " + firma + "]\"}"
+    a_firma_vista = ""
+    if firmada
+        a_firma_vista = firma + mensaje       # (como si ya se hubiera comprobado)
+    end
+    if h_buf != 0
+        buffer_free(h_buf)
+    end
+    h_buf = buffer_alloc(j.length + 1)
+    str_to_buffer(j, h_buf, 0)
+    h_n = j.length
+end
+
+func estado() -> String
+    e = file_read_text("ENV:Trasfondo.estado")
+    if e == nil
+        return ""
+    end
+    return str_trim(e)
+end
+
+func pedir(version: String, firmada: Bool, con_barra: Bool) -> String
+    respuesta(version, firmada, con_barra)
+    a_estado = ""
+    a_quiere = true
+    act_consulta_hecha()
+    a_quiere = false
+    return estado()
+end
+
+# una respuesta entera en el búfer, y lo que dice http_terminada
+func terminada(r: String) -> Bool
+    if h_buf != 0
+        buffer_free(h_buf)
+    end
+    h_buf = buffer_alloc(r.length + 1)
+    str_to_buffer(r, h_buf, 0)
+    h_n = r.length
+    h_paso = 4
+    h_cortada = false
+    return http_terminada()
+end
+
+func cajon(c: String)
+    file_write_text("ENV:Trasfondo.cajon", c + "\n")
+end
+
+Main
+    a_version = "2.11.9"
+    propio = file_real_path("PROGDIR:")
+    if not str_ends(propio, ":")
+        propio = propio + "/"
+    end
+
+    # dónde van
+    dir_create("RAM:Vacio")
+    file_write_text("RAM:fichero", "x")
+    cajon("RAM:Vacio")
+    ver("cajón vacío", act_cajon() == "RAM:Vacio/" and act_faltan_piezas())
+    ver("no deja nada", not file_exists("RAM:Vacio/Trasfondo.nuevo"))
+    cajon("RAM:Vacio/")
+    ver("con barra", act_cajon() == "RAM:Vacio/")
+    cajon("RAM:")
+    ver("un volumen", act_cajon() == "RAM:")
+    cajon("RAM:NoEsta")
+    ver("cajón que no está: no se bajan", not act_faltan_piezas())
+    cajon("RAM:fichero")
+    ver("no se puede escribir: no se bajan", not act_faltan_piezas())
+    file_write_text("PROGDIR:TrasfondoBarra", "x")
+    cajon("RAM:NoEsta")
+    ver("cajón movido: el del programa", act_cajon() == propio)
+    cajon("RAM:Vacio")
+    ver("el apuntado, si está", act_cajon() == "RAM:Vacio/")
+    file_delete("PROGDIR:TrasfondoBarra")
+
+    # la consulta: faltan, y una vez por arranque
+    respuesta("2.11.9", true, true)
+    act_consulta_hecha()
+    ver("faltan", a_faltan)
+    a_completado = true
+    act_consulta_hecha()
+    ver("una vez por arranque", not a_faltan)
+
+    # lo que dice Prefs al pulsar Actualizar
+    e = pedir("2.11.9", true, true)
+    ver("al día: " + e, str_contains(e, "latest version (2.11.9)"))
+    e = pedir("2.12", false, true)
+    ver("sin firma: " + e, str_contains(e, "(2.12), but its signature") and a_nueva == "")
+    e = pedir("2.11.8", false, true)
+    ver("una más vieja: " + e, str_contains(e, "latest version (2.11.9)"))
+    respuesta("2.12", true, true)
+    a_quiere = false
+    act_consulta_hecha()
+    ver("hay nueva", a_nueva == "2.12" and str_trim(file_read_text("ENV:Trasfondo.nueva")) == "2.12")
+
+    # una respuesta cortada no vale, y se repite hasta dos veces
+    cab = "HTTP/1.1 200 OK\r\nContent-Length: 10\r\nA: b\r\n\r\n"
+    ver("entera", terminada(cab + "0123456789") and h_paso == 4)
+    ver("cortada", not terminada(cab + "01234") and h_cortada and h_paso == 5)
+    ver("sin Content-Length", terminada("HTTP/1.0 200 OK\r\nA: b\r\n\r\n01") and not h_cortada)
+    a_nueva = ""
+    a_quiere = false
+    for vez in (1..2)
+        ok = terminada(cab + "01234")
+        a_fase = 1
+        act_paso()
+        ver("se repite #{vez}", a_reintentos == vez and a_fase == 1)
+    end
+    ok = terminada(cab + "01234")
+    a_fase = 1
+    a_quiere = true
+    act_paso()
+    ver("y no más: " + estado(), a_fase == 0 and a_reintentos == 0 and str_contains(estado(), "cut off"))
+
+    file_delete("ENV:Trasfondo.nueva")
+    file_delete("ENV:Trasfondo.cajon")
+    if mal == 0
+        Print "TODO BIEN #{bien}"
+    end
+end
