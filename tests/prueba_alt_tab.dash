@@ -1,0 +1,91 @@
+# Prueba de Alt+Tab en TrasfondoVentanas con teclas que no vienen del teclado, como las de un servidor de RDP (la
+# lanza GUION=prueba_alt_tab.dash tests/prueba_ventanas.py, con DH0:ventanas). Con tres ventanas y "Tres" activa, un
+# Alt+Tab va a la segunda ("Dos") y dos seguidos a la tercera; la lista se queda a la vista mientras se pulsa Tab.
+# Antes se cerraba en el acto y siempre se iba a la segunda (lo contó Ferrán García). Al final, un teclado de verdad
+# (IND_ADDEVENT de input.device 47, AmigaOS 3.2: el sistema ve Alt pulsado): la lista espera a que se suelte Alt, por
+# mucho que se tarde, y entonces cambia en el acto; una pulsación rápida también.
+
+# una tecla como las del teclado: cuenta en input_qualifiers
+@native func del_teclado(code: Int, qual: Int)
+"""
+    struct InputEvent ie;
+    if (!_dash_input_init()) return;
+    memset(&ie, 0, sizeof(ie));
+    ie.ie_Class = IECLASS_RAWKEY;
+    ie.ie_Code = code;
+    ie.ie_Qualifier = qual;
+    _dash_in_io->io_Command = CMD_NONSTD + 15;      /* IND_ADDEVENT */
+    _dash_in_io->io_Data = &ie;
+    _dash_in_io->io_Length = sizeof(ie);
+    DoIO((struct IORequest *)_dash_in_io);
+"""
+end
+
+func tab()
+    del_teclado(0x42, 16)
+    del_teclado(0xC2, 16)
+end
+
+# la lista (sin título, de TrasfondoVentanas) está abierta
+func lista() -> Bool
+    n = wm_read()
+    for i in (0..n - 1)
+        if wm_task(i) == "ventanas" and wm_flags(i) & 4 != 0
+            return true
+        end
+    end
+    return false
+end
+
+Main
+    run_program("DH0:ventanas")
+    time_delay(150)
+    a = window_create("Uno", 40, 40, 200, 100, 1)
+    b = window_create("Dos", 260, 60, 200, 100, 1)
+    c = window_create("Tres", 100, 120, 200, 100, 1)
+    time_delay(30)
+    Print "antes: #{input_active_title()}"
+    input_key(0x42, 4)
+    time_delay(15)
+    Print "lista a la vista tras 0,3 s: #{lista()}"
+    time_delay(60)
+    Print "un Alt+Tab, a Dos: #{input_active_title() == \"Dos\" and not lista()}"
+    input_key(0x42, 4)                    # ahora Dos, Tres, Uno
+    time_delay(15)
+    input_key(0x42, 4)
+    time_delay(15)
+    Print "lista a la vista: #{lista()}"
+    time_delay(60)
+    Print "dos seguidos, a la tercera (Uno): #{input_active_title() == \"Uno\" and not lista()}"
+    input_key(0x42, 5)                    # hacia atrás: la última de la lista
+    time_delay(75)
+    Print "Alt+Mayús+Tab, a la última (Tres): #{input_active_title() == \"Tres\"}"
+    input_key(0x42, 4)
+    time_delay(5)
+    input_key(0x45, 0)                    # Esc: no cambia
+    time_delay(75)
+    Print "Esc, sigue Tres: #{input_active_title() == \"Tres\" and not lista()}"
+    # teclado de verdad: Tres activa; Alt+Tab (Uno, la segunda ahora), y un segundo y medio sin soltar Alt
+    del_teclado(0x64, 16)
+    tab()
+    time_delay(75)
+    Print "teclado, Alt pulsado, la lista espera: #{lista()}"
+    tab()
+    time_delay(75)
+    Print "otro Tab, sigue a la vista: #{lista()}"
+    del_teclado(0xE4, 0)
+    time_delay(10)
+    Print "al soltar Alt, a la tercera en el acto (Dos): #{input_active_title() == \"Dos\" and not lista()}"
+    del_teclado(0x64, 16)
+    tab()
+    time_delay(1)
+    del_teclado(0xE4, 0)
+    time_delay(12)
+    Print "pulsación rápida, a la segunda en el acto (Tres): #{input_active_title() == \"Tres\" and not lista()}"
+    run_program("DH0:ventanas")
+    time_delay(60)
+    window_close(a)
+    window_close(b)
+    window_close(c)
+    Print "fin"
+end

@@ -137,19 +137,20 @@ Main
     end
     Print "menu cerrar #{cerrar}"
     window_close(a)
-    # Alt+Tab: con "Dos" activa (la última abierta), Alt+Tab va a "Uno" y otra vez a "Dos"
+    # Alt+Tab: con "Dos" activa (la última abierta), Alt+Tab va a "Uno" y otra vez a "Dos" (0,8 s después: estas teclas no
+    # vienen del teclado; prueba_alt_tab.dash)
     b = window_create("Uno", 60, 40, 200, 80, 1)
     c = window_create("Dos", 300, 80, 200, 80, 1)
     time_delay(30)
     Print "alt-tab antes " + input_active_title()
     input_key(0x42, 4)
-    time_delay(30)
+    time_delay(75)
     Print "alt-tab uno #{input_active_title() == \"Uno\"}"
     input_key(0x42, 4)
-    time_delay(30)
+    time_delay(75)
     Print "alt-tab dos #{input_active_title() == \"Dos\"}"
     input_key(0x42, 5)
-    time_delay(30)
+    time_delay(75)
     Print "alt-mayus-tab uno #{input_active_title() == \"Uno\"}"
     window_close(c)
     window_close(b)

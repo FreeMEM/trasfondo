@@ -10,7 +10,7 @@
 # sin ellos no hay tiempo.
 
 @workbench_output "NIL:"
-@version "TrasfondoBarra 2.11.8"
+@version "TrasfondoBarra 2.11.9"
 
 import "dibujo.dash"
 import "tiempo.dash"
@@ -533,6 +533,8 @@ Main
     elif rtg_get_depth() < 15
         Print "TrasfondoBarra needs an RTG screen (15 bits or more)"
     else
+        # que VisualPrefs, Plumage y otros puedan cerrar el Workbench: se quita y vuelve (Oskis R.P)
+        ok = wb_let_close()
         ancho = rtg_get_width()
         ok = rexx_port("TRASFONDO")   # los avisos de notify() y de los guiones ARexx
         # en Exchange, como el fondo (Ferrán García): Quitar la para; Ocultar o Desactivar la esconden

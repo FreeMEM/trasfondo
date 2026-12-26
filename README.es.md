@@ -83,6 +83,10 @@ La 2.0 añade piezas para la pantalla del Workbench, cada una un programa aparte
   punto (lo contó Ferrán García). En AmigaOS 3.0 y 3.1 el Workbench no deja que otro programa le abra un cajón: se
   abre en TrasfondoArchivos si hay MUI y, si no, sale un aviso que lo explica (lo contó Santi). Lo mismo con el
   botón de Prefs y los cajones de los ajustes rápidos.
+- **VisualPrefs, Plumage y otros programas que cierran el Workbench** para aplicar sus cambios: el monitor, la barra,
+  el dock y TrasfondoVentanas se quitan solos y vuelven cuando la pantalla se abre otra vez (lo contó Oskis R.P).
+  Hace falta `screennotify.library` en `LIBS:` (Aminet, `util/libs/ScreenNotify10.lha`; CoffinOS ya la trae). Sin ella
+  hay que parar Trasfondo a mano, como antes.
 - **TrasfondoVentanas**: las ventanas de cualquier programa como en un escritorio de ahora, sin parchear el
   sistema. Soltar una ventana arrastrada contra un borde la encaja: a la izquierda o a la derecha, la mitad; en una
   esquina, ese cuarto; arriba, la pantalla entera. Al alejarla del borde recupera su tamaño. Un doble clic en la
@@ -174,7 +178,7 @@ Sin probar todavía: AmigaOS 3.0, 3.1 y 3.9, un 68000 real, OCS/ECS y el Workben
 
 ## Instalación y uso
 
-1. Descomprime `trasfondo-2.11.8.lha` (de la página de
+1. Descomprime `trasfondo-2.11.9.lha` (de la página de
    [releases](https://github.com/FreeMEM/trasfondo/releases)) en cualquier cajón: sale el cajón `Trasfondo`.
 2. Doble clic en **Instalar**. Pregunta dónde dejar el cajón `Trasfondo` con todas las piezas y cuáles
    arrancan con el Workbench (pone sus iconos en `SYS:WBStartup`). Pone **TrasfondoPrefs** en `SYS:Prefs`, la
