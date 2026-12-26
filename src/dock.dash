@@ -1892,6 +1892,8 @@ Main
     elif rtg_get_depth() < 15
         Print "TrasfondoDock needs an RTG screen (15 bits or more)"
     else
+        # que VisualPrefs, Plumage y otros puedan cerrar el Workbench: se quita y vuelve (Oskis R.P)
+        ok = wb_let_close()
         # en Exchange, como el fondo (Ferrán García): Quitar lo para; Ocultar o Desactivar lo esconden
         cx_ok = cx_broker("TrasfondoDock", program_version(), tr(MSG_CX_DOCK, "Program launcher at the edge of the screen"), 0)
         if cx_ok

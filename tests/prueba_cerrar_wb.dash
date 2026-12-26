@@ -1,0 +1,76 @@
+# Prueba de que las piezas dejan cerrar el Workbench, como hacen VisualPrefs y Plumage para aplicar sus cambios (lo
+# contó Oskis R.P: con Trasfondo en marcha no podían). La lanza tests/prueba_cerrar_wb.py, con las cuatro piezas en
+# DH0: y screennotify.library en LIBS:. CloseWorkBench debe poder cerrar la pantalla, y con ella abierta otra vez
+# las cuatro vuelven solas. Paradas a mano, no vuelven.
+
+@native func cerrar_workbench() -> Bool
+"""
+    return CloseWorkBench() != 0;
+"""
+end
+
+@native func abrir_workbench() -> Bool
+"""
+    return OpenWorkBench() != 0;
+"""
+end
+
+const PIEZAS = "Trasfondo|TrasfondoBarra|TrasfondoDock|TrasfondoVentanas"
+
+func en_marcha() -> Int
+    var p: [String] = str_split(PIEZAS, "|")
+    r = 0
+    n = ports_read()
+    for i in (0..n - 1)
+        for x in p
+            if port_name(i) == x
+                r = r + 1
+            end
+        end
+    end
+    return r
+end
+
+func esperar(cuantas: Int) -> Int
+    for i in (0..200)
+        if en_marcha() == cuantas
+            return cuantas
+        end
+        time_delay(5)
+    end
+    return en_marcha()
+end
+
+func lanzar()
+    var p: [String] = str_split(PIEZAS, "|")
+    for x in p
+        ok = run_program("\"DH0:" + x + "\"")
+    end
+end
+
+Main
+    time_delay_ms(6000)
+    Print "sin piezas, se cierra: #{cerrar_workbench()} y se abre: #{abrir_workbench()}"
+    time_delay_ms(3000)
+    lanzar()
+    Print "en marcha: #{esperar(4)}"
+    time_delay_ms(4000)
+    t = time_ms()
+    cerrado = cerrar_workbench()
+    Print "con piezas, se cierra: #{cerrado}"
+    ms = time_ms() - t
+    time_delay_ms(1000)
+    Print "y se abre: #{abrir_workbench()}"
+    time_delay_ms(5000)
+    Print "vuelven: #{esperar(4)}"
+    cerrado = cerrar_workbench()
+    ok = abrir_workbench()
+    Print "otra vez, se cierra: #{cerrado}"
+    time_delay_ms(5000)
+    Print "vuelven: #{esperar(4)}"
+    time_delay_ms(4000)
+    lanzar()
+    Print "paradas a mano, quedan: #{esperar(0)}"
+    Print "fin"
+    Print "(tardó #{ms} ms en cerrar)"
+end

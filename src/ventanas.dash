@@ -1524,6 +1524,8 @@ Main
                        Int(ajuste("VENTANAS_CX_PRIORITY", "CX_PRIORITY", "100")))
         Print "TrasfondoVentanas: no commodities.library"
     else
+        # que VisualPrefs, Plumage y otros puedan cerrar el Workbench: se quita y vuelve (Oskis R.P)
+        ok = wb_let_close()
         hueco = Int(ajuste("VENTANAS_HUECO", "HUECO", "4"))
         automatico = str_upper(ajuste("VENTANAS_MOSAICO", "MOSAICO", "NO")) == "SI"
         con_encajar = str_upper(ajuste("VENTANAS_ENCAJAR", "ENCAJAR", "SI")) != "NO"

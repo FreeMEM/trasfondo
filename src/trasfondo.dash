@@ -1349,6 +1349,8 @@ Main
         Print tr(MSG_NO_CPU, "Trasfondo: cannot measure the CPU (it needs OS 2.04 or later)")
     else
         apuntar("started: " + program_version())
+        # que VisualPrefs, Plumage y otros puedan cerrar el Workbench: se quita y vuelve (Oskis R.P)
+        ok = wb_let_close()
         linea = font_height() + 1
         leer_prefs()
         leer_secciones()
@@ -1399,7 +1401,7 @@ Main
                     break
                 end
                 if orden == -1
-                    apuntar("stopped: Ctrl-C (another copy was launched, or Break)")
+                    apuntar("stopped: Ctrl-C (another copy was launched, Break, or the Workbench closing: then it comes back)")
                     break
                 elif orden == CX_ELIMINAR
                     apuntar("stopped: Remove in Exchange")
