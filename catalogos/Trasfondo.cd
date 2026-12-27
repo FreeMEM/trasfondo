@@ -1,4 +1,4 @@
-; Texts of /home/freemem/Projects/trasfondo/src/trasfondo.dash, /home/freemem/Projects/trasfondo/src/trasfondoprefs.dash, /home/freemem/Projects/trasfondo/src/dock.dash, /home/freemem/Projects/trasfondo/src/ventanas.dash, /home/freemem/Projects/trasfondo/src/archivos.dash, /home/freemem/Projects/trasfondo/src/panel.dash (tools/catalogo.py)
+; Texts of /home/freemem/Projects/trasfondo/.worktrees/piezas/src/trasfondo.dash, /home/freemem/Projects/trasfondo/.worktrees/piezas/src/trasfondoprefs.dash, /home/freemem/Projects/trasfondo/.worktrees/piezas/src/dock.dash, /home/freemem/Projects/trasfondo/.worktrees/piezas/src/ventanas.dash, /home/freemem/Projects/trasfondo/.worktrees/piezas/src/archivos.dash, /home/freemem/Projects/trasfondo/.worktrees/piezas/src/panel.dash (tools/catalogo.py)
 ;
 ; MSG_COMA
 MSG_1 (1//)
@@ -888,3 +888,9 @@ This Workbench (before AmigaOS 3.5) does not let other programs open a drawer. D
 ; MSG_YA_AL_DIA
 MSG_535 (535//)
 Trasfondo %s is installed and running
+; MSG_CORTADA
+MSG_536 (536//)
+the answer was cut off
+; MSG_FIRMA_MAL
+MSG_537 (537//)
+There is a new version (%s), but its signature could not be checked

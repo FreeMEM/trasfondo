@@ -38,6 +38,7 @@ var a_cual: Int = 0                # el fichero que se baja (act_nombre)
 var a_quiere: Bool = false         # se pidió actualizar
 var a_completar: Bool = false      # se bajan solo las piezas que faltan, de esta misma versión
 var a_faltan: Bool = false         # la consulta vio que faltan piezas y que la release las tiene
+var a_completado: Bool = false     # ya se intentó bajar las que faltan: una vez por arranque, vaya bien o mal
 var a_listo: Bool = false          # instalada: hay que relanzarse
 var a_cuerpo: [Int] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]                # lo bajado y comprobado (búferes)
 var a_falta_cat: Bool = false      # el sistema está en castellano y no hay catálogo: se baja en la consulta
@@ -65,6 +66,8 @@ var h_tmp: Int = 0
 var h_desde: Int = 0
 var h_saltos: Int = 0
 var h_error: String = ""
+var h_cortada: Bool = false        # la conexión se cerró antes de llegar todo (menos de lo que decía Content-Length)
+var a_reintentos: Int = 0          # las veces seguidas que se ha repetido por eso
 var h_peticion: String = ""
 
 func act_estado(texto: String)
@@ -204,6 +207,7 @@ func http_empezar(host: String, ruta: String, tope: Int)
         h_tmp = buffer_alloc(MUESTRA)
     end
     h_host = host
+    h_cortada = false
     h_tope = tope
     h_n = 0
     h_buf = buffer_alloc(tope)
@@ -301,6 +305,19 @@ func http_cuerpo() -> Int
     return -1
 end
 
+# cuánto mide el cuerpo, según la cabecera; -1 si no lo dice
+func http_largo(cab: String) -> Int
+    i = str_find(str_lower(cab), "\ncontent-length:")
+    if i < 0
+        return -1
+    end
+    f = str_find_from(cab, "\r", i + 1)
+    if f < 0
+        return -1
+    end
+    return Int(str_trim(cab[i + 16:f]))
+end
+
 # la respuesta terminó: true si es la de verdad (200); si es una redirección, la sigue y devuelve false
 func http_terminada() -> Bool
     c = http_cuerpo()
@@ -314,6 +331,13 @@ func http_terminada() -> Bool
         codigo = Int(cab[9:12])
     end
     if codigo == 200
+        # entera: sin mirarlo, a la consulta cortada le faltaban las firmas (van al final) y salía "tienes la última"
+        largo = http_largo(cab)
+        if largo > h_n - c
+            h_cortada = true
+            http_fallo(tr(MSG_CORTADA, "the answer was cut off"))
+            return false
+        end
         return true
     end
     if (codigo == 301 or codigo == 302 or codigo == 303 or codigo == 307) and h_saltos < 4
@@ -427,14 +451,23 @@ func act_consulta_hecha()
         a_nueva = etiqueta
         file_write_text("ENV:Trasfondo.nueva", etiqueta + "\n")
     else
-        if etiqueta == a_version and a_url[3] != "" and act_faltan_piezas()
+        if etiqueta == a_version and a_url[3] != "" and not a_completado and act_faltan_piezas()
             a_faltan = true
         end
         a_nueva = ""
         file_delete("ENV:Trasfondo.nueva")
         if a_quiere
             a_quiere = false
-            act_estado(con(tr(MSG_AL_DIA, "You have the latest version (%s)"), a_version))
+            if etiqueta != "" and act_mas_nueva(etiqueta, a_version)
+                # hay una, pero no se puede poner: sin firma buena o sin sus ficheros (antes decía "tienes la última")
+                if firmada
+                    act_estado(con(tr(MSG_HAY_NUEVA, "There is a new version: %s"), etiqueta))
+                else
+                    act_estado(con(tr(MSG_FIRMA_MAL, "There is a new version (%s), but its signature could not be checked"), etiqueta))
+                end
+            else
+                act_estado(con(tr(MSG_AL_DIA, "You have the latest version (%s)"), a_version))
+            end
         end
     end
 end
@@ -609,6 +642,15 @@ func act_cajon() -> String
     if t != nil
         c = str_trim(str_replace(t, "\n", ""))
     end
+    if c != ""
+        if str_ends(c, "/")                 # (con la barra del final sería el cajón de encima)
+            c = c[0:c.length - 1]
+        end
+        # el apuntado ya no está y las piezas están junto a este programa (movieron el cajón a mano): este
+        if not file_exists(c) and file_exists("PROGDIR:" + act_nombre(3))
+            c = ""
+        end
+    end
     if c == ""
         c = file_real_path("PROGDIR:")
     end
@@ -618,12 +660,27 @@ func act_cajon() -> String
     return c
 end
 
-# falta alguna de las piezas de la 2.0 en el cajón (quien viene de la 0.11 solo tiene el fondo)
-func act_faltan_piezas() -> Bool
-    cajon = act_cajon()
-    if cajon == ""
+# se puede escribir en el cajón (que esté, que no sea de solo lectura): se mira antes de bajar las piezas. Sin esto,
+# a quien no se le podían guardar se le bajaban otra vez en cada consulta, cada hora
+func act_se_escribe(cajon: String) -> Bool
+    f = cajon + "Trasfondo.nuevo"
+    h = file_open(f, 1006)
+    if h == 0
         return false
     end
+    file_close(h)
+    file_delete(f)
+    return true
+end
+
+# faltan piezas y hay dónde ponerlas (quien viene de la 0.11 solo tiene el fondo)
+func act_faltan_piezas() -> Bool
+    cajon = act_cajon()
+    return cajon != "" and act_falta_alguna(cajon) and act_se_escribe(cajon)
+end
+
+# falta alguna de las piezas de la 2.0 en el cajón
+func act_falta_alguna(cajon: String) -> Bool
     for k in (3..8)
         if not file_exists(cajon + act_nombre(k))
             return true
@@ -883,7 +940,11 @@ func act_bajado()
             a_completar = false
             act_poner_piezas()
             act_soltar_cuerpos()
-            act_estado(tr(MSG_PIEZAS, "Installed the bar, the dock and the other pieces"))
+            if act_falta_alguna(act_cajon())
+                act_estado(con(tr(MSG_NO_ESCRIBE, "Error: cannot write %s"), act_cajon()))
+            else
+                act_estado(tr(MSG_PIEZAS, "Installed the bar, the dock and the other pieces"))
+            end
         end
         return
     end
@@ -929,6 +990,7 @@ func act_paso()
     end
     http_paso()
     if h_paso == 4 and http_terminada()
+        a_reintentos = 0
         if a_fase == 1
             a_fase = 0
             act_consulta_hecha()
@@ -936,7 +998,8 @@ func act_paso()
                 act_estado(con(tr(MSG_BAJANDO, "Downloading %s..."), "trasfondo"))
                 act_bajar(0)
             elif a_faltan and not a_quiere
-                a_faltan = false                  # una vez: si falla, hasta que arranque otra vez
+                a_faltan = false
+                a_completado = true               # una vez: si falla, hasta que arranque otra vez
                 a_completar = true
                 act_bajar(act_siguiente(2))
             elif a_falta_cat and not a_quiere and a_url[2] != "" and act_donde_catalogo().length > 0
@@ -971,7 +1034,15 @@ func act_paso()
                 act_bajado()
             end
         end
+    elif h_paso == 5 and h_cortada and a_reintentos < 2
+        a_reintentos = a_reintentos + 1           # llegó cortada: otra vez, hasta dos
+        if a_fase == 1
+            act_consultar()
+        else
+            act_bajar(a_cual)
+        end
     elif h_paso == 5
+        a_reintentos = 0
         if a_quiere or a_completar
             act_estado(con(tr(MSG_ERROR, "Error: %s"), h_error))
         end
