@@ -1,0 +1,18 @@
+# La carga de prueba_cpu_ganchos.dash: un programa con tareas, a tope dos segundos y medio
+func una(x: Int) -> Int
+    return x + 1
+end
+
+Main
+    t = task_start(una, 1)
+    texto = ""
+    n = 0
+    fin = time_ms() + 2500
+    while time_ms() < fin
+        for i in (0..200)
+            n = (n + i) % 1000
+        end
+        texto = "va por #{n}"
+    end
+    Print texto
+end

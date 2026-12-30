@@ -1,0 +1,47 @@
+# Programas de Dash 3 con tareas (llevan ganchos propios, como Tachyon) que nacen y mueren mientras otro mide la CPU,
+# y el que mide que para y sigue con ellos vivos. Lo contaron David Martínez y Ferrán García: no salían en la lista.
+# El medidor, con el Dash de Trasfondo (rama trasfondo-2.11.9); la carga, con el Dash de main:
+#     $DASH/dash tests/prueba_cpu_ganchos.dash -o vida;  ~/Projects/FreeMEMLang/dash tests/prueba_cpu_ganchos_carga.dash -o corta
+#     python3 $DASH/tools/emu_run.py --machine a1200 --file corta vida      (también a500 y a1200-32)
+# Bien: las cuatro vueltas "vista true, al acabar 0", y "vista otra vez true".
+func ver() -> Int
+    mayor = 0
+    n = cpu_sample()
+    for i in (0..n - 1)
+        if str_find(cpu_task_name(i), "corta") >= 0
+            if cpu_task_load(i) > mayor
+                mayor = cpu_task_load(i)
+            end
+        end
+    end
+    return mayor
+end
+
+Main
+    Print "mide #{cpu_start()}"
+    for vuelta in (1..4)
+        run_command("Run >NIL: corta")
+        time_delay(20)
+        m = 0
+        for i in (1..9)
+            time_delay(20)
+            v = ver()
+            if v > m
+                m = v
+            end
+        end
+        Print "vuelta #{vuelta}: vista #{m > 700}, al acabar #{ver()}"
+    end
+    run_command("Run >NIL: corta")
+    run_command("Run >NIL: corta")
+    time_delay(30)
+    n = cpu_sample()
+    cpu_stop()
+    time_delay(30)
+    Print "otra vez #{cpu_start()}"
+    time_delay(25)
+    Print "vista otra vez #{ver() > 200}"
+    cpu_stop()
+    time_delay(250)
+    Print "fin, chip #{mem_chip_free() > 0}"
+end
